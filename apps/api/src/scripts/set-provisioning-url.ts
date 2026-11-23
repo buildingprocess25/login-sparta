@@ -10,6 +10,9 @@
  *   --apply                      tulis perubahan (bawaan: dry-run, hanya laporan)
  *   --allow-remote               izinkan DATABASE_URL selain localhost (produksi
  *                                hanya dengan izin user)
+ *   --secret-on-server           tegaskan SPARTA_PROVISIONING_SECRET_<MODUL> sudah
+ *                                diisi di env server portal (Dokploy), bila
+ *                                tidak ada di env lokal
  *
  * Jalankan (dari root repo):
  *   pnpm --filter @sparta/api exec tsx src/scripts/set-provisioning-url.ts --module=ENERGY
@@ -55,14 +58,16 @@ if (!isLocal && !args.includes("--allow-remote")) {
   )
 }
 
-// Secret harus sudah diisi di env portal sebelum URL dinyalakan.
+// Secret yang dipakai worker ada di env SERVER portal, bukan di env lokal
+// tempat script ini jalan. Kalau tidak terlihat di env lokal, operator harus
+// menegaskan lewat --secret-on-server bahwa secret sudah diisi di server.
 const secretKey = `SPARTA_PROVISIONING_SECRET_${moduleId}`
 const secret = (env as Record<string, unknown>)[secretKey]
 const secretOk = typeof secret === "string" && secret.length >= 32
-if (!secretOk) {
-  const message = `${secretKey} belum diisi (minimal 32 karakter) di env portal.`
+if (!secretOk && !args.includes("--secret-on-server")) {
+  const message = `${secretKey} tidak terlihat di env lokal. Pastikan sudah diisi (minimal 32 karakter) di env server portal, lalu tambahkan --secret-on-server.`
   if (apply) fail(message)
-  console.warn(`PERINGATAN: ${message} Harus diisi sebelum --apply.`)
+  console.warn(`PERINGATAN: ${message}`)
 }
 
 const dbHost = new URL(env.DATABASE_URL).host
