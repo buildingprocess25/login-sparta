@@ -115,6 +115,14 @@ export class UsersService {
       return this.repository.findUserById(existingUser.id)
     }
 
+    if (!input.branchCode || !input.branchName) {
+      throw new AuthError(
+        "branchCode dan branchName wajib diisi untuk user baru.",
+        400,
+        "BRANCH_REQUIRED"
+      )
+    }
+
     // Source order: module-supplied password, portal-wide fallback, then
     // BRANCH_DEFAULT (no hash).
     const initialPassword = input.initialPassword ?? this.syncDefaultPassword
@@ -129,7 +137,7 @@ export class UsersService {
         fullName: input.fullName,
         branchCode: input.branchCode,
         branchName: input.branchName,
-        validBranchNames: input.branchName ? [input.branchName] : [],
+        validBranchNames: [input.branchName],
         role: "USER",
         initialPasswordHash,
         modules: [{ moduleId: input.moduleId, role: input.role }],

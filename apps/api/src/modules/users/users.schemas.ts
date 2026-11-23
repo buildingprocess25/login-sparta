@@ -67,8 +67,10 @@ export const syncUserSchema = z.object({
     .transform((value) => value.toLowerCase()),
   employeeId: z.string().trim().min(1).nullable().default(null),
   fullName: z.string().trim().min(1),
-  branchCode: z.string().trim().min(1),
-  branchName: z.string().trim().min(1),
+  // Wajib untuk user baru (dicek di UsersService.syncUser). Untuk user yang
+  // sudah ada boleh kosong, mis. saat modul hanya melapor ganti role.
+  branchCode: z.string().trim().min(1).optional(),
+  branchName: z.string().trim().min(1).optional(),
   role: z.string().trim().min(1).default("USER"),
   moduleId: z.enum(SPARTA_LAUNCHABLE_MODULE_IDS),
   // Only used when this sync creates a new user; ignored for existing users.

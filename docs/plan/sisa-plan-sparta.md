@@ -104,6 +104,7 @@ Langkah deploy rinci: [deploy-checklist.md](deploy-checklist.md).
 - `20261119100000_add_area_and_branch_alias`
 - `20261119100100_add_master_admin_role`
 - `20261119110000_add_module_roles_and_provisioning` (termasuk isi katalog role)
+- `20261123100000_carbontrack_module_roles` (katalog role CarbonTrack; mengubah akses CarbonTrack `USER` menjadi `ADMIN`)
 
 ## Temuan testing lokal (2026-11-20, Laragon)
 
@@ -126,6 +127,8 @@ Langkah deploy rinci: [deploy-checklist.md](deploy-checklist.md).
 - [ ] Setelah deploy web: cek header HSTS muncul di https://sparta-alfamart.web.id, dan pastikan tidak ada modul yang memuat portal di dalam iframe (X-Frame-Options DENY akan memblokirnya).
 - [ ] `SPARTA_INTERNAL_API_KEY` punya nilai bawaan di `apps/api/src/config/env.ts`. Hapus nilai bawaan setelah semua server dipastikan mengisi env ini.
 - [ ] `changeEmailAndBroadcast` menulis langsung ke DB Building, Energy, dan Maintenance (lihat Fase 2B).
+- [ ] `/sync` menambah `branchName` kiriman modul ke `validBranchNames` user yang sudah ada. Untuk akun `BRANCH_DEFAULT`, setiap nama di daftar itu diterima sebagai password. CarbonTrack yang menambah pengguna tanpa cabang selalu mengirim `HEAD OFFICE`, jadi akun portal yang sudah ada bisa mendapat password tambahan "HEAD OFFICE". Sejak 2026-11-23 cabang boleh kosong untuk user yang sudah ada (laporan ganti role), tetapi penambahan dari kiriman yang mengisi cabang belum dibatasi. Usulan: jangan tambah `validBranchNames` dari `/sync` untuk user yang sudah ada, atau abaikan `HEAD OFFICE`. Perlu keputusan user.
+- [ ] `/sync` belum memvalidasi `role` terhadap katalog `ModuleRole`. Ditambahkan setelah CarbonTrack versi baru (yang tidak lagi mengirim `USER`) dideploy.
 - [x] (2026-11-20) Dependensi npm `cn` dihapus. Ternyata dipakai keliru oleh `ui/pagination.tsx` hasil CLI shadcn; import diganti ke `@/lib/utils`.
 
 ## Lingkungan dev

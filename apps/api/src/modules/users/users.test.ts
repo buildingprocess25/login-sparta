@@ -445,6 +445,39 @@ describe("SPARTA internal user sync", () => {
     expect(usersRepository.createInputs[0]?.initialPasswordHash).toBeUndefined()
   })
 
+  it("rejects a new sync user without a branch", async () => {
+    const { branchCode: _code, branchName: _name, ...withoutBranch } =
+      syncPayload
+
+    const response = await sync(
+      testEnv,
+      "/v1/admin/users/sync",
+      withoutBranch
+    ).expect(400)
+
+    expect(response.body.error.code).toBe("BRANCH_REQUIRED")
+    expect(usersRepository.createInputs).toHaveLength(0)
+  })
+
+  it("updates an existing user's role without a branch and leaves branch names alone", async () => {
+    const user = await seedExistingUser({
+      modules: [{ moduleId: "carbontrack", role: "ADMIN", isActive: true }],
+    })
+    const { branchCode: _code, branchName: _name, ...withoutBranch } =
+      syncPayload
+
+    await sync(testEnv, "/v1/admin/users/sync", {
+      ...withoutBranch,
+      role: "SUPER_ADMIN",
+    }).expect(200)
+
+    const updated = usersRepository.users.get(user.id)
+    expect(updated?.validBranchNames).toEqual(["Bandung"])
+    expect(updated?.modules).toEqual([
+      { moduleId: "carbontrack", role: "SUPER_ADMIN", isActive: true },
+    ])
+  })
+
   it("grants module access without overwriting an existing user's profile", async () => {
     const env = { ...testEnv, SPARTA_SYNC_DEFAULT_PASSWORD: "ptsat123" }
     const user = await seedExistingUser({ passwordState: "USER_SET" })

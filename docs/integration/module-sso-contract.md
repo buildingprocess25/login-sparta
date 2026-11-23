@@ -84,6 +84,8 @@ Membuat user portal baru atau memberi akses modul ke user yang sudah ada. Respon
 
 Email user hanya bisa diganti lewat portal. Untuk user yang sudah punya `spartaUserId`, form admin modul membuat email read-only, dan sync dari modul tidak mengubah email di portal.
 
+`branchCode` dan `branchName` wajib untuk user baru (tanpa keduanya: `400 BRANCH_REQUIRED`). Untuk user yang sudah ada boleh dikosongkan, mis. saat modul hanya melapor ganti role: role tetap diperbarui dan `validBranchNames` tidak berubah. Kalau diisi, `branchName` ditambahkan ke `validBranchNames` user.
+
 ### POST /v1/admin/users/sync-delete (modul ke portal, API key internal)
 
 ```json
@@ -191,7 +193,7 @@ Body (`SpartaProvisioningEvent` di `@sparta/shared`):
 - **Abaikan event lama**: bila `occurredAt` lebih tua dari perubahan terakhir yang sudah diterapkan untuk user itu, balas 2xx tanpa mengubah apa pun.
 - **Balasan**: 2xx = diterima. 5xx, 408, 429, atau timeout (10 dtk) = portal mencoba ulang bertahap (30 dtk, 1 mnt, 2 mnt, ... maks 1 jam, 8 percobaan). 4xx lain = event langsung `FAILED` dan admin bisa mengirim ulang setelah masalahnya dibereskan.
 - Perubahan yang berasal dari modul sendiri (`/sync`, `/sync-delete`) tidak dikirim balik ke modul itu.
-- **User belum ada di modul**: modul yang tidak membuat akun dari SSO (role ditentukan admin modul, mis. CarbonTrack) membalas `200` dengan `{ "result": "ignored", "reason": "unknown_user" }`. Jangan balas 4xx, supaya event tidak menumpuk sebagai `FAILED`.
+- **User belum ada di modul**: modul yang tidak membuat akun dari SSO membalas `200` dengan `{ "result": "ignored", "reason": "unknown_user" }`. Jangan balas 4xx, supaya event tidak menumpuk sebagai `FAILED`.
 - **Email bentrok** (`user.updated` membawa email yang sudah dipakai akun lain di modul): balas `409` dengan pesan singkat. Event menjadi `FAILED` dan tampil di admin portal; setelah bentrok dibereskan, admin mengirim ulang.
 - **Nonaktif berarti sesi ikut mati**: setelah `access.revoked` atau `user.deactivated`, request berikutnya dari user itu harus ditolak. Modul dengan sesi berbentuk cookie bertanda tangan (tanpa session store) wajib mengecek status akun lokal di setiap request atau saat cookie divalidasi.
 - **Modul yang belum menyimpan NIK** melewati langkah `employeeId`: cari dengan `spartaUserId`, lalu `email`.
@@ -199,6 +201,23 @@ Body (`SpartaProvisioningEvent` di `@sparta/shared`):
 - **Role dari portal hanya awal**: `access.role` dipakai saat modul membuat akun atau mengaktifkan lagi akun lewat `access.granted`. `user.updated` tidak boleh menimpa role lokal. Kalau admin modul mengubah role, modul melapor ke portal lewat `/sync`, jadi admin portal dan admin modul tidak saling menimpa.
 - **Buat akun atau tidak** saat `access.granted` untuk user yang belum ada adalah pilihan modul: buat dengan `access.role` dan `user.branch`, atau balas `ignored` seperti di atas.
 - **Idempotensi cukup satu kolom**: simpan `occurredAt` terakhir yang diterapkan per user (mis. `last_provisioned_at`). Event dengan `occurredAt` lebih tua atau sama diabaikan dengan balasan 2xx; karena efek tiap event aman diulang, tabel `eventId` terpisah tidak wajib.
+
+### Role CarbonTrack
+
+Keputusan user 2026-11-23: CarbonTrack ikut pola Energy. `access.granted` untuk user yang belum ada membuat akun dengan role dari `access.role`; untuk user yang sudah ada, akun diaktifkan lagi dan role itu diterapkan. `user.updated` tidak menyentuh role. Role yang diganti admin CarbonTrack dilaporkan lewat `/sync`.
+
+| Urutan | Kode | Label | Admin modul |
+|---|---|---|---|
+| 1 | `ADMIN` | Admin Biasa | |
+| 2 | `MANAGER` | Manager | |
+| 3 | `MANAGER_CABANG` | Manager Cabang | |
+| 4 | `SUPER_ADMIN` | Admin Super | ya |
+
+UI portal memakai role urutan 1 sebagai pilihan bawaan, jadi bawaan CarbonTrack adalah Admin Biasa. Admin Super sengaja di urutan terakhir.
+
+Transisi: `USER` lama dinonaktifkan di katalog, dan akses portal ber-role `USER` diubah menjadi `ADMIN` oleh migrasi `20261123100000`. CarbonTrack membaca `USER` sebagai `ADMIN` selama transisi, karena CarbonTrack versi lama masih mengirim `USER` lewat `/sync`.
+
+Sisa pekerjaan: `/sync` belum memvalidasi role terhadap katalog. Validasi baru ditambahkan setelah CarbonTrack versi baru dideploy, supaya tambah pengguna dari CarbonTrack lama tidak terputus.
 
 Contoh verifikasi (Node):
 

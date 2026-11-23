@@ -475,7 +475,10 @@ const moduleRoles: ModuleRoleDto[] = [
   { moduleId: "maintenance", code: "BNM_MANAGER", label: "BnM Manager" },
   { moduleId: "maintenance", code: "BRANCH_ADMIN", label: "Admin cabang" },
   { moduleId: "maintenance", code: "ADMIN", label: "Admin" },
-  { moduleId: "carbontrack", code: "USER", label: "User" },
+  { moduleId: "carbontrack", code: "ADMIN", label: "Admin Biasa" },
+  { moduleId: "carbontrack", code: "MANAGER", label: "Manager" },
+  { moduleId: "carbontrack", code: "MANAGER_CABANG", label: "Manager Cabang" },
+  { moduleId: "carbontrack", code: "SUPER_ADMIN", label: "Admin Super" },
 ]
 
 // Data tiruan, bukan karyawan sungguhan.
@@ -495,7 +498,7 @@ const users: AdminUserDto[] = [
     createdAt: now(),
     modules: [
       { moduleId: "energy", role: "AUDITOR", isActive: true },
-      { moduleId: "carbontrack", role: "USER", isActive: true },
+      { moduleId: "carbontrack", role: "ADMIN", isActive: true },
     ],
   },
   {

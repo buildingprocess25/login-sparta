@@ -86,28 +86,32 @@ const legacySeedEmails = [
   "raka.wijaya@sparta.local",
 ]
 
-// Sama dengan isi migrasi 20261119110000. Migrasi hanya mengisi katalog untuk
-// modul yang sudah ada di AppModule, jadi di database baru (modul dibuat seed
-// setelah migrasi) katalog kosong. Seed mengisinya ulang tanpa mengubah baris
-// yang sudah ada.
-const moduleRoleSeeds: Array<[SpartaModuleId, string, string]> = [
+// Sama dengan isi migrasi 20261119110000, 20261120090310 dan 20261123100000.
+// Migrasi hanya mengisi katalog untuk modul yang sudah ada di AppModule, jadi
+// di database baru (modul dibuat seed setelah migrasi) katalog kosong. Seed
+// mengisinya ulang tanpa mengubah baris yang sudah ada. Elemen keempat = role
+// admin modul (isModuleAdmin).
+const moduleRoleSeeds: Array<[SpartaModuleId, string, string, boolean?]> = [
   [SpartaModuleId.ENERGY, "USER", "User toko"],
   [SpartaModuleId.ENERGY, "AUDITOR", "Auditor"],
   [SpartaModuleId.ENERGY, "GS", "GS"],
   [SpartaModuleId.ENERGY, "AREA", "Area"],
-  [SpartaModuleId.ENERGY, "ADMIN", "Admin"],
+  [SpartaModuleId.ENERGY, "ADMIN", "Admin", true],
   [SpartaModuleId.MAINTENANCE, "BMS", "BMS"],
   [SpartaModuleId.MAINTENANCE, "BMC", "BMC"],
   [SpartaModuleId.MAINTENANCE, "BNM_MANAGER", "BnM Manager"],
   [SpartaModuleId.MAINTENANCE, "BRANCH_ADMIN", "Admin cabang"],
-  [SpartaModuleId.MAINTENANCE, "ADMIN", "Admin"],
+  [SpartaModuleId.MAINTENANCE, "ADMIN", "Admin", true],
   [SpartaModuleId.ENGINEERING, "ES", "ES"],
   [SpartaModuleId.ENGINEERING, "COORD", "Koordinator"],
   [SpartaModuleId.ENGINEERING, "MANAGER", "Manager"],
   [SpartaModuleId.ENGINEERING, "REQUESTER", "Requester"],
-  [SpartaModuleId.ENGINEERING, "ADMIN_HO", "Admin HO"],
-  [SpartaModuleId.ENGINEERING, "SUPER_ADMIN", "Super admin"],
-  [SpartaModuleId.CARBONTRACK, "USER", "User"],
+  [SpartaModuleId.ENGINEERING, "ADMIN_HO", "Admin HO", true],
+  [SpartaModuleId.ENGINEERING, "SUPER_ADMIN", "Super admin", true],
+  [SpartaModuleId.CARBONTRACK, "ADMIN", "Admin Biasa"],
+  [SpartaModuleId.CARBONTRACK, "MANAGER", "Manager"],
+  [SpartaModuleId.CARBONTRACK, "MANAGER_CABANG", "Manager Cabang"],
+  [SpartaModuleId.CARBONTRACK, "SUPER_ADMIN", "Admin Super", true],
 ]
 
 async function seedModuleRoles() {
@@ -119,7 +123,7 @@ async function seedModuleRoles() {
   // Urutan tampil per modul mengikuti urutan di daftar.
   const sortOrder = new Map<SpartaModuleId, number>()
 
-  for (const [moduleId, code, label] of moduleRoleSeeds) {
+  for (const [moduleId, code, label, isModuleAdmin = false] of moduleRoleSeeds) {
     const order = (sortOrder.get(moduleId) ?? 0) + 1
     sortOrder.set(moduleId, order)
     if (!existingModules.has(moduleId)) continue
@@ -127,7 +131,7 @@ async function seedModuleRoles() {
     await prisma.moduleRole.upsert({
       where: { moduleId_code: { moduleId, code } },
       update: {},
-      create: { moduleId, code, label, sortOrder: order },
+      create: { moduleId, code, label, sortOrder: order, isModuleAdmin },
     })
   }
 }
