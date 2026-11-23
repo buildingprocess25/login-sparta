@@ -8,7 +8,12 @@ import { apiFetch, ApiClientError, isDevMockEnabled } from "@/lib/api-client"
  * kunci AES dibungkus RSA-OAEP (SHA-256) dengan kunci publik server.
  * Pasangannya di server: apps/api/src/services/security/credential-sealer.ts.
  */
-type CredentialKey = { keyId: string; publicKey: CryptoKey }
+type CredentialKey = {
+  keyId: string
+  publicKey: CryptoKey
+  /** Jam server dikurangi jam browser (ms), supaya `ts` lolos cek server meski jam perangkat meleset. */
+  clockOffset: number
+}
 
 let cachedKey: Promise<CredentialKey> | null = null
 
@@ -25,7 +30,7 @@ function fromBase64(value: string) {
 
 async function fetchKey(): Promise<CredentialKey> {
   const result = await apiFetch<
-    ApiSuccess<{ keyId: string; publicKey: string }>
+    ApiSuccess<{ keyId: string; publicKey: string; serverTime: number }>
   >("/v1/auth/credential-key")
   const publicKey = await crypto.subtle.importKey(
     "spki",
@@ -34,7 +39,12 @@ async function fetchKey(): Promise<CredentialKey> {
     false,
     ["encrypt"]
   )
-  return { keyId: result.data.keyId, publicKey }
+  // shortcut: offset dihitung sekali saat kunci diambil, tidak mengikuti drift jam selama halaman terbuka; upgrade bila muncul INVALID_SEALED_CREDENTIALS di sesi panjang.
+  return {
+    keyId: result.data.keyId,
+    publicKey,
+    clockOffset: result.data.serverTime - Date.now(),
+  }
 }
 
 function getKey(refresh = false) {
@@ -55,7 +65,7 @@ async function seal(fields: Record<string, string>, key: CredentialKey) {
   )
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const plain = new TextEncoder().encode(
-    JSON.stringify({ fields, ts: Date.now() })
+    JSON.stringify({ fields, ts: Date.now() + key.clockOffset })
   )
   const data = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },

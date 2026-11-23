@@ -87,6 +87,8 @@ export function createApp(env: AppEnv = loadEnv(), options: AppOptions = {}) {
       data: {
         keyId: credentialSealer.keyId,
         publicKey: credentialSealer.publicKey,
+        // Browser memakai ini untuk menghitung selisih jamnya sendiri.
+        serverTime: Date.now(),
       },
     })
   })
