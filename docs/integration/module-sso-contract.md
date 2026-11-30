@@ -227,6 +227,7 @@ SPARTA Building menerima provisioning pada endpoint `POST /api/sparta/provisioni
 - **`user.updated`**: hanya memperbarui identitas (`sparta_user_id`, `employee_id`, `email_sat`, `nama_lengkap`); `jabatan` dan `cabang` lokal tidak disentuh.
 - **`access.revoked` / `user.deactivated`**: menonaktifkan akun (`is_active = false`, tanpa menghapus baris agar histori proyek tetap utuh) dan langsung mencabut semua sesi aktif (`auth_session`).
 - **Role admin modul (`isModuleAdmin = true`)**: `STORE & BRANCH CONTROLLING SPECIALIST` dan `BUILDING & MAINTENANCE SUPER HUMAN` (urutan ke-23 dan ke-24 agar tidak terpilih otomatis sebagai default).
+- **Aturan coverage cabang lokal (`user_branch_coverage`)**: sesuai pengecualian pada bagian *Aturan akses berbasis cabang* di atas, Building tetap memakai `branchCode` resmi Alfamart dari `/v1/master/branches` sebagai kunci cabang induk, namun mempertahankan pembatasan cakupan wilayah kerja operasional di dalam cabang induk yang digabung (misalnya Cikokol `KZ01` dan Cileungsi 2 `JZ01`) melalui tabel lokal `user_branch_coverage` (`covered_branch_code` / `covered_cabang`). Lihat detailnya di `sparta-be/docs/sparta-login-integration.md`.
 
 Contoh verifikasi (Node):
 
