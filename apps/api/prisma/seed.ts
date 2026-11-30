@@ -86,12 +86,102 @@ const legacySeedEmails = [
   "raka.wijaya@sparta.local",
 ]
 
-// Sama dengan isi migrasi 20261119110000, 20261120090310 dan 20261123100000.
+// Sama dengan isi migrasi 20261119110000, 20261120090310, 20261123100000 dan 20261130100000.
 // Migrasi hanya mengisi katalog untuk modul yang sudah ada di AppModule, jadi
 // di database baru (modul dibuat seed setelah migrasi) katalog kosong. Seed
 // mengisinya ulang tanpa mengubah baris yang sudah ada. Elemen keempat = role
 // admin modul (isModuleAdmin).
 const moduleRoleSeeds: Array<[SpartaModuleId, string, string, boolean?]> = [
+  [SpartaModuleId.BUILDING, "BRANCH BUILDING SUPPORT", "Branch Building Support"],
+  [
+    SpartaModuleId.BUILDING,
+    "BRANCH BUILDING SUPPORT DOKUMENTASI",
+    "Branch Building Support Dokumentasi",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "BRANCH BUILDING COORDINATOR",
+    "Branch Building Coordinator",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "BRANCH BUILDING & MAINTENANCE MANAGER",
+    "Branch Building & Maintenance Manager",
+  ],
+  [SpartaModuleId.BUILDING, "BRANCH MANAGER", "Branch Manager"],
+  [
+    SpartaModuleId.BUILDING,
+    "BUILDING & MAINTENANCE REGIONAL MANAGER",
+    "Building & Maintenance Regional Manager",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "BUILDING MAINTENANCE & ENERGY SYSTEM MANAGER",
+    "Building Maintenance & Energy System Manager",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "BUILDING & MAINTENANCE GENERAL MANAGER",
+    "Building & Maintenance General Manager",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "PROJECT PLANNING & DEVELOPMENT SPECIALIST",
+    "Project Planning & Development Specialist",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "PROJECT PLANNING & DEVELOPMENT MANAGER",
+    "Project Planning & Development Manager",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "DC BUILDING & DEVELOPMENT SPECIALIST",
+    "DC Building & Development Specialist",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "DC BUILDING & DEVELOPMENT MANAGER",
+    "DC Building & Development Manager",
+  ],
+  [SpartaModuleId.BUILDING, "DC DOCUMENT ADMIN", "DC Document Admin"],
+  [
+    SpartaModuleId.BUILDING,
+    "BUILDING & DEVELOPMENT GENERAL MANAGER",
+    "Building & Development General Manager",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "LOCATION & DEVELOPMENT GENERAL MANAGER",
+    "Location & Development General Manager",
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "PROPERTY DEVELOPMENT DIRECTOR",
+    "Property Development Director",
+  ],
+  [SpartaModuleId.BUILDING, "KONTRAKTOR", "Kontraktor"],
+  [SpartaModuleId.BUILDING, "DIREKTUR KONTRAKTOR", "Direktur Kontraktor"],
+  [SpartaModuleId.BUILDING, "KONTRAKTOR DC", "Kontraktor DC"],
+  [
+    SpartaModuleId.BUILDING,
+    "KONSULTAN SOIL INVESTIGATION",
+    "Konsultan Soil Investigation",
+  ],
+  [SpartaModuleId.BUILDING, "KONSULTAN PERENCANA", "Konsultan Perencana"],
+  [SpartaModuleId.BUILDING, "KONSULTAN PENGAWAS DC", "Konsultan Pengawas DC"],
+  [
+    SpartaModuleId.BUILDING,
+    "STORE & BRANCH CONTROLLING SPECIALIST",
+    "Store & Branch Controlling Specialist",
+    true,
+  ],
+  [
+    SpartaModuleId.BUILDING,
+    "BUILDING & MAINTENANCE SUPER HUMAN",
+    "Building & Maintenance Super Human",
+    true,
+  ],
   [SpartaModuleId.ENERGY, "USER", "User toko"],
   [SpartaModuleId.ENERGY, "AUDITOR", "Auditor"],
   [SpartaModuleId.ENERGY, "GS", "GS"],

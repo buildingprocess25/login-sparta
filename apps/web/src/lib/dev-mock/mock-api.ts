@@ -462,9 +462,32 @@ function handleMaster(
   return fail(404, "NOT_FOUND", "Endpoint tiruan tidak tersedia.")
 }
 
-// Katalog role sama dengan isi migrasi 20261119110000. Building dan SIAGA
-// sengaja kosong: backend menerima role apa pun untuk modul itu.
+// Katalog role sama dengan isi migrasi 20261119110000 dan 20261130100000.
 const moduleRoles: ModuleRoleDto[] = [
+  { moduleId: "building", code: "BRANCH BUILDING SUPPORT", label: "Branch Building Support" },
+  { moduleId: "building", code: "BRANCH BUILDING SUPPORT DOKUMENTASI", label: "Branch Building Support Dokumentasi" },
+  { moduleId: "building", code: "BRANCH BUILDING COORDINATOR", label: "Branch Building Coordinator" },
+  { moduleId: "building", code: "BRANCH BUILDING & MAINTENANCE MANAGER", label: "Branch Building & Maintenance Manager" },
+  { moduleId: "building", code: "BRANCH MANAGER", label: "Branch Manager" },
+  { moduleId: "building", code: "BUILDING & MAINTENANCE REGIONAL MANAGER", label: "Building & Maintenance Regional Manager" },
+  { moduleId: "building", code: "BUILDING MAINTENANCE & ENERGY SYSTEM MANAGER", label: "Building Maintenance & Energy System Manager" },
+  { moduleId: "building", code: "BUILDING & MAINTENANCE GENERAL MANAGER", label: "Building & Maintenance General Manager" },
+  { moduleId: "building", code: "PROJECT PLANNING & DEVELOPMENT SPECIALIST", label: "Project Planning & Development Specialist" },
+  { moduleId: "building", code: "PROJECT PLANNING & DEVELOPMENT MANAGER", label: "Project Planning & Development Manager" },
+  { moduleId: "building", code: "DC BUILDING & DEVELOPMENT SPECIALIST", label: "DC Building & Development Specialist" },
+  { moduleId: "building", code: "DC BUILDING & DEVELOPMENT MANAGER", label: "DC Building & Development Manager" },
+  { moduleId: "building", code: "DC DOCUMENT ADMIN", label: "DC Document Admin" },
+  { moduleId: "building", code: "BUILDING & DEVELOPMENT GENERAL MANAGER", label: "Building & Development General Manager" },
+  { moduleId: "building", code: "LOCATION & DEVELOPMENT GENERAL MANAGER", label: "Location & Development General Manager" },
+  { moduleId: "building", code: "PROPERTY DEVELOPMENT DIRECTOR", label: "Property Development Director" },
+  { moduleId: "building", code: "KONTRAKTOR", label: "Kontraktor" },
+  { moduleId: "building", code: "DIREKTUR KONTRAKTOR", label: "Direktur Kontraktor" },
+  { moduleId: "building", code: "KONTRAKTOR DC", label: "Kontraktor DC" },
+  { moduleId: "building", code: "KONSULTAN SOIL INVESTIGATION", label: "Konsultan Soil Investigation" },
+  { moduleId: "building", code: "KONSULTAN PERENCANA", label: "Konsultan Perencana" },
+  { moduleId: "building", code: "KONSULTAN PENGAWAS DC", label: "Konsultan Pengawas DC" },
+  { moduleId: "building", code: "STORE & BRANCH CONTROLLING SPECIALIST", label: "Store & Branch Controlling Specialist" },
+  { moduleId: "building", code: "BUILDING & MAINTENANCE SUPER HUMAN", label: "Building & Maintenance Super Human" },
   { moduleId: "energy", code: "USER", label: "User toko" },
   { moduleId: "energy", code: "AUDITOR", label: "Auditor" },
   { moduleId: "energy", code: "GS", label: "GS" },

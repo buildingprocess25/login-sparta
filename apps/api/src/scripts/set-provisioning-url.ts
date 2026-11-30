@@ -1,12 +1,12 @@
 /**
- * Isi AppModule.provisioningUrl untuk satu modul (ENERGY, MAINTENANCE atau
- * CARBONTRACK).
+ * Isi AppModule.provisioningUrl untuk satu modul (BUILDING, ENERGY, MAINTENANCE
+ * atau CARBONTRACK).
  *
  * Aman dijalankan ulang: tidak menimpa nilai yang sudah terisi, dan kalau
  * nilainya sudah sama, tidak melakukan apa-apa.
  *
  * Opsi:
- *   --module=ENERGY|MAINTENANCE|CARBONTRACK  wajib
+ *   --module=BUILDING|ENERGY|MAINTENANCE|CARBONTRACK  wajib
  *   --apply                      tulis perubahan (bawaan: dry-run, hanya laporan)
  *   --allow-remote               izinkan DATABASE_URL selain localhost (produksi
  *                                hanya dengan izin user)
@@ -23,6 +23,7 @@ import { loadEnv } from "../config/env"
 import { PrismaClient } from "@prisma/client"
 
 const PROVISIONING_URLS = {
+  BUILDING: "https://api-building.sparta-alfamart.web.id/api/sparta/provisioning",
   ENERGY: "https://energy.sparta-alfamart.web.id/api/sparta/provisioning",
   MAINTENANCE:
     "https://maintenance.sparta-alfamart.web.id/api/sparta/provisioning",

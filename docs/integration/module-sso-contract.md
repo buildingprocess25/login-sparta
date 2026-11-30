@@ -219,6 +219,15 @@ Transisi: `USER` lama dinonaktifkan di katalog, dan akses portal ber-role `USER`
 
 Sisa pekerjaan: `/sync` belum memvalidasi role terhadap katalog. Validasi baru ditambahkan setelah CarbonTrack versi baru dideploy, supaya tambah pengguna dari CarbonTrack lama tidak terputus.
 
+### Role Building
+
+SPARTA Building menerima provisioning pada endpoint `POST /api/sparta/provisioning` (`https://api-building.sparta-alfamart.web.id/api/sparta/provisioning`).
+
+- **`access.granted`**: jika user belum ada di `user_cabang`, buat akun baru dengan role dari `access.role` (`USER` dipetakan ke `BRANCH BUILDING SUPPORT`). Jika sudah ada, aktifkan kembali akun (`is_active = true`) dan perbarui identitasnya tanpa menimpa role spesifik pada akun multi-cabang/multi-role.
+- **`user.updated`**: hanya memperbarui identitas (`sparta_user_id`, `employee_id`, `email_sat`, `nama_lengkap`); `jabatan` dan `cabang` lokal tidak disentuh.
+- **`access.revoked` / `user.deactivated`**: menonaktifkan akun (`is_active = false`, tanpa menghapus baris agar histori proyek tetap utuh) dan langsung mencabut semua sesi aktif (`auth_session`).
+- **Role admin modul (`isModuleAdmin = true`)**: `STORE & BRANCH CONTROLLING SPECIALIST` dan `BUILDING & MAINTENANCE SUPER HUMAN` (urutan ke-23 dan ke-24 agar tidak terpilih otomatis sebagai default).
+
 Contoh verifikasi (Node):
 
 ```ts
