@@ -91,6 +91,7 @@ const productionModuleLoginUrls = {
   energy: "https://energy.sparta-alfamart.web.id",
   siaga: "https://siaga.sparta-alfamart.web.id",
   carbontrack: "https://grk.sparta-alfamart.web.id/login",
+  "vendor-partnership": "https://vp.sparta-alfamart.web.id/masuk",
   engineering: "https://engineering.sparta-alfamart.web.id",
 } satisfies Record<SpartaAppId, string>
 
@@ -102,6 +103,7 @@ const devModuleLoginUrls = {
   energy: "http://localhost:5176/login",
   siaga: "http://localhost:3004/login",
   carbontrack: "http://localhost:3000/login",
+  "vendor-partnership": "http://localhost:3000/masuk",
   engineering: "http://localhost:5177/login",
 } satisfies Record<SpartaAppId, string>
 
@@ -154,6 +156,16 @@ export const SPARTA_APPS: Record<SpartaAppId, SpartaApp> = {
     hasAccess: false,
     passwordRule: "Masukkan password SPARTA Anda.",
   },
+  "vendor-partnership": {
+    id: "vendor-partnership",
+    name: "SPARTA Vendor Partnership",
+    shortName: "Vendor Partnership",
+    description:
+      "Jadwal cleaning signage toko, PJU, SPK, dan pelaksanaan pekerjaan vendor rekanan.",
+    colorHex: "#0e6fc6",
+    hasAccess: false,
+    passwordRule: "Masukkan password SPARTA Anda.",
+  },
   engineering: {
     id: "engineering",
     name: "SPARTA Engineering",
@@ -192,6 +204,8 @@ const envModuleLoginUrls: Record<SpartaAppId, string | undefined> = {
   energy: import.meta.env.VITE_SPARTA_ENERGY_LOGIN_URL,
   siaga: import.meta.env.VITE_SPARTA_SIAGA_LOGIN_URL,
   carbontrack: import.meta.env.VITE_SPARTA_CARBONTRACK_LOGIN_URL,
+  "vendor-partnership": import.meta.env
+    .VITE_SPARTA_VENDOR_PARTNERSHIP_LOGIN_URL,
   engineering: import.meta.env.VITE_SPARTA_ENGINEERING_LOGIN_URL,
 }
 

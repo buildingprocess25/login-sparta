@@ -58,6 +58,12 @@ const modules = [
     logo: SPARTA_APP_LOGOS.carbontrack,
   },
   {
+    name: "SPARTA Vendor Partnership",
+    description:
+      "Membantu pengelolaan jadwal cleaning signage toko, PJU, SPK, hingga pelaksanaan pekerjaan oleh vendor rekanan.",
+    logo: SPARTA_APP_LOGOS["vendor-partnership"],
+  },
+  {
     name: "SPARTA Engineering",
     description:
       "Membantu pelaksanaan perbaikan dan perawatan rutin peralatan teknikal dan operasional, serta pemeliharaan fisik dan kelistrikan bangunan cabang maupun Warehouse.",

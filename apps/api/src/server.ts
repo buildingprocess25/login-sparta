@@ -18,6 +18,7 @@ if (env.SPARTA_PROVISIONING_WORKER_ENABLED === "true") {
       energy: env.SPARTA_PROVISIONING_SECRET_ENERGY,
       siaga: env.SPARTA_PROVISIONING_SECRET_SIAGA,
       carbontrack: env.SPARTA_PROVISIONING_SECRET_CARBONTRACK,
+      "vendor-partnership": env.SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP,
     },
   })
   worker.start()

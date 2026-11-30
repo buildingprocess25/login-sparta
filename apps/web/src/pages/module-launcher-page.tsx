@@ -33,6 +33,7 @@ const appOrder: SpartaAppId[] = [
   "energy",
   "siaga",
   "carbontrack",
+  "vendor-partnership",
   "engineering",
 ]
 
@@ -61,6 +62,10 @@ const moduleThemeStyles = {
   carbontrack: {
     "--primary": "#902830",
     "--ring": "#902830",
+  },
+  "vendor-partnership": {
+    "--primary": "#0e6fc6",
+    "--ring": "#0e6fc6",
   },
   engineering: {
     "--primary": "#808080",
@@ -193,7 +198,7 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
           </h1>
           <p className="max-w-sm text-xs leading-5 text-panel-foreground/70 sm:text-sm sm:leading-6">
             {ssoEnabled
-              ? "Buka modul Building, Maintenance, Energy, SIAGA, atau Carbontrack sesuai akses yang terhubung dengan akun internal Anda."
+              ? "Buka modul Building, Maintenance, Energy, SIAGA, Carbontrack, atau Vendor Partnership sesuai akses yang terhubung dengan akun internal Anda."
               : "Pilih modul SPARTA untuk menuju halaman login aplikasi terkait."}
           </p>
         </div>

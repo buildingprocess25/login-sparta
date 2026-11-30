@@ -61,6 +61,20 @@ const moduleSeeds = [
     colorHex: "#902830",
     sortOrder: 5,
   },
+  {
+    id: SpartaModuleId.VENDOR_PARTNERSHIP,
+    name: "SPARTA Vendor Partnership",
+    shortName: "Vendor Partnership",
+    description:
+      "Jadwal cleaning signage toko, PJU, SPK, dan pelaksanaan pekerjaan vendor rekanan.",
+    // Env callback VP opsional; kosong = URL produksi (sama dengan migrasi
+    // 20261130100100).
+    callbackUrl:
+      env.SPARTA_VENDOR_PARTNERSHIP_CALLBACK_URL ??
+      "https://vp.sparta-alfamart.web.id/auth/sso/callback",
+    colorHex: "#0e6fc6",
+    sortOrder: 6,
+  },
 ]
 
 const branchSeeds = [{ code: "HEAD", name: "HEAD OFFICE" }]
@@ -86,7 +100,8 @@ const legacySeedEmails = [
   "raka.wijaya@sparta.local",
 ]
 
-// Sama dengan isi migrasi 20261119110000, 20261120090310 dan 20261123100000.
+// Sama dengan isi migrasi 20261119110000, 20261120090310, 20261123100000 dan
+// 20261130100200.
 // Migrasi hanya mengisi katalog untuk modul yang sudah ada di AppModule, jadi
 // di database baru (modul dibuat seed setelah migrasi) katalog kosong. Seed
 // mengisinya ulang tanpa mengubah baris yang sudah ada. Elemen keempat = role
@@ -112,6 +127,11 @@ const moduleRoleSeeds: Array<[SpartaModuleId, string, string, boolean?]> = [
   [SpartaModuleId.CARBONTRACK, "MANAGER", "Manager"],
   [SpartaModuleId.CARBONTRACK, "MANAGER_CABANG", "Manager Cabang"],
   [SpartaModuleId.CARBONTRACK, "SUPER_ADMIN", "Admin Super", true],
+  [SpartaModuleId.VENDOR_PARTNERSHIP, "BMC", "BMC"],
+  [SpartaModuleId.VENDOR_PARTNERSHIP, "BNM_MANAGER", "BnM Manager"],
+  [SpartaModuleId.VENDOR_PARTNERSHIP, "VENDOR", "Admin Vendor"],
+  [SpartaModuleId.VENDOR_PARTNERSHIP, "PIC", "PIC Lapangan"],
+  [SpartaModuleId.VENDOR_PARTNERSHIP, "ADMIN_HO", "Admin HO", true],
 ]
 
 async function seedModuleRoles() {

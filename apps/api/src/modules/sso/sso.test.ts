@@ -220,6 +220,41 @@ describe("SPARTA SSO exchange routes", () => {
       .expect(403)
   })
 
+  it("consumes a valid Vendor Partnership launch token with moduleId 'vendor-partnership'", async () => {
+    const launch = addLaunch({
+      moduleId: "vendor-partnership",
+      redirectUrl:
+        "https://vp.sparta-alfamart.web.id/auth/sso/callback?token=test",
+    })
+
+    const response = await request(createAppWithFakes())
+      .post("/v1/sso/exchange")
+      .send({ moduleId: "vendor-partnership", launchToken: testLaunchToken })
+      .expect(200)
+
+    expect(response.body.data.user.email).toBe("andi.halim@sparta.local")
+    expect(response.body.data.user.spartaUserId).toBe("user-1")
+    expect(repository.launches.get(launch.id)?.consumedAt).toBeInstanceOf(Date)
+  })
+
+  it("rejects a Vendor Partnership launch token exchanged as another module", async () => {
+    addLaunch({ moduleId: "vendor-partnership" })
+
+    await request(createAppWithFakes())
+      .post("/v1/sso/exchange")
+      .send({ moduleId: "carbontrack", launchToken: testLaunchToken })
+      .expect(403)
+  })
+
+  it("rejects another module's launch token exchanged as Vendor Partnership", async () => {
+    addLaunch({ moduleId: "carbontrack" })
+
+    await request(createAppWithFakes())
+      .post("/v1/sso/exchange")
+      .send({ moduleId: "vendor-partnership", launchToken: testLaunchToken })
+      .expect(403)
+  })
+
   it("rejects an expired launch token", async () => {
     addLaunch({ expiresAt: new Date(Date.now() - 1000) })
 

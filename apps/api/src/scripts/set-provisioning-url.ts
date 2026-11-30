@@ -1,12 +1,14 @@
 /**
- * Isi AppModule.provisioningUrl untuk satu modul (ENERGY, MAINTENANCE atau
- * CARBONTRACK).
+ * Isi AppModule.provisioningUrl untuk satu modul (ENERGY, MAINTENANCE,
+ * CARBONTRACK atau VENDOR_PARTNERSHIP).
  *
  * Aman dijalankan ulang: tidak menimpa nilai yang sudah terisi, dan kalau
  * nilainya sudah sama, tidak melakukan apa-apa.
  *
  * Opsi:
- *   --module=ENERGY|MAINTENANCE|CARBONTRACK  wajib
+ *   --module=ENERGY|MAINTENANCE|CARBONTRACK|VENDOR_PARTNERSHIP  wajib
+ *                                (nama enum Prisma, garis bawah, bukan ID publik
+ *                                "vendor-partnership")
  *   --apply                      tulis perubahan (bawaan: dry-run, hanya laporan)
  *   --allow-remote               izinkan DATABASE_URL selain localhost (produksi
  *                                hanya dengan izin user)
@@ -27,6 +29,8 @@ const PROVISIONING_URLS = {
   MAINTENANCE:
     "https://maintenance.sparta-alfamart.web.id/api/sparta/provisioning",
   CARBONTRACK: "https://grk.sparta-alfamart.web.id/api/sparta/provisioning",
+  VENDOR_PARTNERSHIP:
+    "https://vp.sparta-alfamart.web.id/api/sparta/provisioning",
 } as const
 
 type ModuleKey = keyof typeof PROVISIONING_URLS
@@ -61,6 +65,8 @@ if (!isLocal && !args.includes("--allow-remote")) {
 // Secret yang dipakai worker ada di env SERVER portal, bukan di env lokal
 // tempat script ini jalan. Kalau tidak terlihat di env lokal, operator harus
 // menegaskan lewat --secret-on-server bahwa secret sudah diisi di server.
+// moduleId di sini nama enum Prisma (VENDOR_PARTNERSHIP), jadi nama env-nya
+// SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP, sama dengan config/env.ts.
 const secretKey = `SPARTA_PROVISIONING_SECRET_${moduleId}`
 const secret = (env as Record<string, unknown>)[secretKey]
 const secretOk = typeof secret === "string" && secret.length >= 32

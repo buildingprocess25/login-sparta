@@ -86,6 +86,10 @@ export class ModulesService {
       targetCallbackUrl = this.env.SPARTA_SIAGA_CALLBACK_URL
     else if (moduleId === "carbontrack")
       targetCallbackUrl = this.env.SPARTA_CARBONTRACK_CALLBACK_URL
+    // Env Vendor Partnership opsional: kosong = pakai callbackUrl dari DB.
+    else if (moduleId === "vendor-partnership")
+      targetCallbackUrl =
+        this.env.SPARTA_VENDOR_PARTNERSHIP_CALLBACK_URL ?? module.callbackUrl
 
     const redirectUrl = appendLaunchToken(targetCallbackUrl, launchToken)
     const expiresAt = new Date(Date.now() + LAUNCH_TOKEN_TTL_MS)

@@ -1,15 +1,13 @@
-import {
-  PasswordState,
-  SpartaModuleId,
-  UserRole,
-  UserStatus,
-} from "@prisma/client"
+import { PasswordState, UserRole, UserStatus } from "@prisma/client"
 import type { Prisma, PrismaClient } from "@prisma/client"
 import type { SpartaLaunchableModuleId } from "@sparta/shared"
 
 import { prisma } from "../../db/prisma"
 import { normalizeBranchAlias } from "../master/branch-alias"
-import { publicModuleIdByPrismaId } from "../modules/modules.repository"
+import {
+  publicModuleIdByPrismaId,
+  toPrismaModuleId,
+} from "../modules/modules.repository"
 
 export type UserListRecord = {
   id: string
@@ -214,10 +212,7 @@ export class PrismaUsersRepository implements UsersRepository {
         status: UserStatus.ACTIVE,
         accesses: {
           create: input.modules.map((mod) => ({
-            moduleId:
-              SpartaModuleId[
-                mod.moduleId.toUpperCase() as keyof typeof SpartaModuleId
-              ],
+            moduleId: toPrismaModuleId(mod.moduleId),
             role: mod.role,
             isActive: true,
             grantedByUserId: actorUserId,
@@ -289,10 +284,7 @@ export class PrismaUsersRepository implements UsersRepository {
       where: {
         userId_moduleId: {
           userId,
-          moduleId:
-            SpartaModuleId[
-              moduleId.toUpperCase() as keyof typeof SpartaModuleId
-            ],
+          moduleId: toPrismaModuleId(moduleId),
         },
       },
       update: {
@@ -304,8 +296,7 @@ export class PrismaUsersRepository implements UsersRepository {
       },
       create: {
         userId,
-        moduleId:
-          SpartaModuleId[moduleId.toUpperCase() as keyof typeof SpartaModuleId],
+        moduleId: toPrismaModuleId(moduleId),
         role,
         isActive: true,
         grantedByUserId: actorUserId,
@@ -329,8 +320,7 @@ export class PrismaUsersRepository implements UsersRepository {
     await this.client.userModuleAccess.updateMany({
       where: {
         userId,
-        moduleId:
-          SpartaModuleId[moduleId.toUpperCase() as keyof typeof SpartaModuleId],
+        moduleId: toPrismaModuleId(moduleId),
       },
       data: {
         isActive: false,

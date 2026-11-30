@@ -1,6 +1,6 @@
 # Module SSO Contract
 
-Dokumen ini menjelaskan alur integrasi SSO antara SPARTA Login Portal dan setiap modul (Building, Maintenance, Energy).
+Dokumen ini menjelaskan alur integrasi SSO antara SPARTA Login Portal dan setiap modul (Building, Maintenance, Energy, SIAGA, CarbonTrack, Vendor Partnership).
 
 ## Alur SSO
 
@@ -32,7 +32,7 @@ Dokumen ini menjelaskan alur integrasi SSO antara SPARTA Login Portal dan setiap
 
 | Field | Type | Required | Keterangan |
 | --- | --- | --- | --- |
-| `moduleId` | `string` | ✅ | `"building"`, `"maintenance"`, atau `"energy"` |
+| `moduleId` | `string` | ✅ | `"building"`, `"maintenance"`, `"energy"`, `"siaga"`, `"carbontrack"`, atau `"vendor-partnership"` (pakai tanda hubung) |
 | `launchToken` | `string` | ✅ | Token dari query parameter callback URL |
 
 **Success Response (200), kontrak v2:**
@@ -119,9 +119,9 @@ Keputusan user 2026-11-20: master data dipakai semua project, jadi arti "cabang"
 
 ### GET /v1/master/stores (API key internal, Fase 3)
 
-Master toko untuk sync malam, dengan `updatedSince` dan `meta.syncedAt` yang sama seperti cabang. Parameter **`moduleId` wajib** (`building`, `maintenance`, `energy`, `siaga`, `carbontrack`, `engineering`), contoh: `GET /v1/master/stores?moduleId=carbontrack&updatedSince=...`. Tanpa `moduleId` balasannya 400.
+Master toko untuk sync malam, dengan `updatedSince` dan `meta.syncedAt` yang sama seperti cabang. Parameter **`moduleId` wajib** (`building`, `maintenance`, `energy`, `siaga`, `carbontrack`, `vendor-partnership`, `engineering`), contoh: `GET /v1/master/stores?moduleId=carbontrack&updatedSince=...`. Tanpa `moduleId` balasannya 400.
 
-Portal menyaring toko per brand: admin mengatur di Data Master brand mana yang dibuka untuk modul mana (awal: ALFAMART untuk semua modul, LAWSON hanya Maintenance). Sync penuh (tanpa `updatedSince`) hanya berisi toko yang dibuka untuk modul pemanggil. Sync bertahap juga mengirim toko yang baru ditutup aksesnya dengan `isActive: false`, jadi `isActive: false` bisa berarti toko tutup atau tidak lagi dibuka untuk modul ini. Keduanya ditangani sama: jangan tampilkan sebagai toko aktif, dan jangan hapus riwayatnya. `branchCode` menunjuk ke `code` di `/v1/master/branches`. `subArea` adalah pembagian toko di dalam cabang (mis. BEKASI di cabang CILEUNGSI), berbeda dari `areaCode` cabang. Toko yang tutup dikirim dengan `isActive: false`, tidak pernah dihapus.
+Portal menyaring toko per brand: admin mengatur di Data Master brand mana yang dibuka untuk modul mana (awal: ALFAMART untuk semua modul, termasuk Vendor Partnership sejak migrasi `20261130100100`; LAWSON hanya Maintenance). Sync penuh (tanpa `updatedSince`) hanya berisi toko yang dibuka untuk modul pemanggil. Sync bertahap juga mengirim toko yang baru ditutup aksesnya dengan `isActive: false`, jadi `isActive: false` bisa berarti toko tutup atau tidak lagi dibuka untuk modul ini. Keduanya ditangani sama: jangan tampilkan sebagai toko aktif, dan jangan hapus riwayatnya. `branchCode` menunjuk ke `code` di `/v1/master/branches`. `subArea` adalah pembagian toko di dalam cabang (mis. BEKASI di cabang CILEUNGSI), berbeda dari `areaCode` cabang. Toko yang tutup dikirim dengan `isActive: false`, tidak pernah dihapus.
 
 ```json
 {
@@ -144,7 +144,7 @@ Saat admin portal memberi/mencabut akses, mengganti identitas, atau menonaktifka
 ### Yang disiapkan modul
 
 1. Endpoint `POST` (mis. `/api/sparta/provisioning`). Admin portal mengisi URL-nya ke `AppModule.provisioningUrl`. Selama kosong, event untuk modul itu dicatat `SKIPPED` dan tidak dikirim.
-2. Secret HMAC minimal 32 karakter, sama di kedua sisi. Di portal: `SPARTA_PROVISIONING_SECRET_<MODUL>` (BUILDING, MAINTENANCE, ENERGY, SIAGA, CARBONTRACK).
+2. Secret HMAC minimal 32 karakter, sama di kedua sisi. Di portal: `SPARTA_PROVISIONING_SECRET_<MODUL>` (BUILDING, MAINTENANCE, ENERGY, SIAGA, CARBONTRACK, VENDOR_PARTNERSHIP). Nama env memakai nama enum dengan garis bawah, jadi modul `vendor-partnership` memakai `SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP`.
 3. Role yang dipakai modul terdaftar di katalog `ModuleRole`. Admin hanya bisa memberi role dari katalog itu (katalog kosong = semua role diterima).
 
 ### Request
@@ -218,6 +218,24 @@ UI portal memakai role urutan 1 sebagai pilihan bawaan, jadi bawaan CarbonTrack 
 Transisi: `USER` lama dinonaktifkan di katalog, dan akses portal ber-role `USER` diubah menjadi `ADMIN` oleh migrasi `20261123100000`. CarbonTrack membaca `USER` sebagai `ADMIN` selama transisi, karena CarbonTrack versi lama masih mengirim `USER` lewat `/sync`.
 
 Sisa pekerjaan: `/sync` belum memvalidasi role terhadap katalog. Validasi baru ditambahkan setelah CarbonTrack versi baru dideploy, supaya tambah pengguna dari CarbonTrack lama tidak terputus.
+
+### Role Vendor Partnership
+
+SPARTA Vendor Partnership (`moduleId` `vendor-partnership`, enum `VENDOR_PARTNERSHIP`) mengelola jadwal cleaning signage toko, PJU, SPK, dan pelaksanaan pekerjaan vendor rekanan. Callback SSO produksi `https://vp.sparta-alfamart.web.id/auth/sso/callback`. Untuk uji lokal isi `SPARTA_VENDOR_PARTNERSHIP_CALLBACK_URL` (mis. `http://localhost:3000/auth/sso/callback`); env ini opsional, dan saat kosong launch memakai `AppModule.callbackUrl` dari database. Katalog role diisi migrasi `20261130100200`:
+
+| Urutan | Kode | Label | Admin modul |
+|---|---|---|---|
+| 1 | `BMC` | BMC | |
+| 2 | `BNM_MANAGER` | BnM Manager | |
+| 3 | `VENDOR` | Admin Vendor | |
+| 4 | `PIC` | PIC Lapangan | |
+| 5 | `ADMIN_HO` | Admin HO | ya |
+
+UI portal memakai role urutan 1 sebagai pilihan bawaan, jadi bawaan Vendor Partnership adalah BMC. Admin HO sengaja di urutan terakhir.
+
+- `access.granted` untuk role `BMC`, `BNM_MANAGER`, dan `ADMIN_HO`: VP membuat akun (atau mengaktifkan lagi) bila cabang user dikenal VP.
+- `VENDOR` dan `PIC` tidak dibuat dari portal karena akun keduanya butuh kode rekanan. VP membalas `200` dengan `{ "result": "ignored" }` untuk event itu.
+- PIC baru dibuat di VP, lalu VP melaporkannya ke portal lewat `/v1/admin/users/sync` (`moduleId: "vendor-partnership"`, `role: "PIC"`, email wajib). Password awal mengikuti bawaan portal: nama cabang (`BRANCH_DEFAULT`), kecuali VP mengirim `initialPassword` atau portal mengisi `SPARTA_SYNC_DEFAULT_PASSWORD`.
 
 Contoh verifikasi (Node):
 

@@ -59,6 +59,7 @@ const moduleIdMap = {
   ENERGY: "energy",
   SIAGA: "siaga",
   CARBONTRACK: "carbontrack",
+  VENDOR_PARTNERSHIP: "vendor-partnership",
 } as const
 
 type LaunchablePrismaModuleId = keyof typeof moduleIdMap

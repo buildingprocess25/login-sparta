@@ -16,6 +16,7 @@ const appOrder: SpartaAppId[] = [
   "energy",
   "siaga",
   "carbontrack",
+  "vendor-partnership",
   "engineering",
 ]
 
@@ -106,7 +107,7 @@ function PublicAuthShell({ children, contentKey }: PublicAuthShellProps) {
 
           <ul
             aria-label="Modul SPARTA"
-            className="order-5 hidden w-full grid-cols-6 gap-2 border-t border-panel-foreground/15 pt-6 lg:grid"
+            className="order-5 hidden w-full grid-cols-7 gap-2 border-t border-panel-foreground/15 pt-6 lg:grid"
           >
             {appOrder.map((appId) => {
               const app = SPARTA_APPS[appId]
