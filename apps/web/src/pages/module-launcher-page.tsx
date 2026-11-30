@@ -188,8 +188,10 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
         />
       }
     >
-      <section className="flex flex-1 flex-col justify-start gap-5 pt-2 pb-4 lg:grid lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-12 lg:py-0">
-        <div className="flex animate-in flex-col gap-1.5 text-left duration-500 fill-mode-both fade-in slide-in-from-bottom-2 motion-reduce:animate-none sm:gap-3">
+      {/* Desktop: tinggi section dikunci ke viewport (grid-rows minmax(0,1fr)),
+          teks kiri diam di tengah, hanya daftar modul kanan yang scroll. */}
+      <section className="flex flex-1 flex-col justify-start gap-5 pt-2 pb-4 lg:grid lg:min-h-0 lg:grid-cols-[0.8fr_1.2fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-12 lg:py-0">
+        <div className="flex animate-in flex-col gap-1.5 text-left duration-500 fill-mode-both fade-in slide-in-from-bottom-2 motion-reduce:animate-none sm:gap-3 lg:self-center">
           <p className="text-xs font-medium text-panel-foreground/65 sm:text-sm">
             Building, Maintenance &amp; Energy
           </p>
@@ -203,109 +205,116 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
           </p>
         </div>
 
-        <ItemGroup>
-          {apps.map((app, index) => {
-            const isEngineering = app.id === "engineering"
-            const hasAccess = isEngineering ? false : app.hasAccess
-            const isLaunching = launchingAppId === app.id
-            const itemStyle = {
-              ...moduleThemeStyles[app.id],
-              // Durasi animasi masuk di-inline karena kelas duration-* juga
-              // dipakai untuk transisi hover dan akan saling menimpa.
-              animationDuration: "500ms",
-              animationDelay: `${100 + index * 60}ms`,
-            }
-            const itemAnimation =
-              "animate-in fill-mode-both fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
-            const content = (
-              <>
-                <ItemMedia>
-                  <img
-                    src={SPARTA_APP_LOGOS[app.id]}
-                    alt=""
-                    className="size-10 object-contain transition-transform duration-200 ease-out group-hover/item:scale-105 sm:size-12 sm:tall:size-14"
-                  />
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle className="font-semibold sm:tall:text-base">
-                    {app.name}
-                  </ItemTitle>
-                  <ItemDescription className="line-clamp-1 text-xs sm:text-sm">
-                    {isLaunching
-                      ? "Menyiapkan akses SSO..."
-                      : isEngineering
-                        ? "Modul ini sedang dalam pengembangan."
-                        : app.description}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  {isEngineering ? (
-                    <Badge variant="secondary">Segera hadir</Badge>
-                  ) : !hasAccess ? (
-                    <Badge variant="outline">
-                      <Lock data-icon="inline-start" />
-                      Tanpa akses
-                    </Badge>
-                  ) : isLaunching ? (
-                    <Loader2 className="size-5 animate-spin text-primary" />
-                  ) : (
-                    <ArrowUpRight className="size-5 text-primary transition-transform duration-200 ease-out group-hover/item:translate-x-0.5 group-hover/item:-translate-y-0.5" />
-                  )}
-                </ItemActions>
-              </>
-            )
+        {/* Padding horizontal + margin negatif memberi ruang bagi bayangan & ring
+            fokus kartu agar tidak terpotong oleh area scroll. Mask memudarkan
+            tepi atas/bawah sebagai petunjuk bahwa daftar bisa di-scroll. */}
+        <div className="scrollbar-none lg:-mx-3 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:[mask-image:linear-gradient(to_bottom,transparent,black_1.5rem,black_calc(100%_-_1.5rem),transparent)] lg:px-3">
+          <div className="flex min-h-full flex-col justify-center lg:py-6">
+            <ItemGroup>
+              {apps.map((app, index) => {
+                const isEngineering = app.id === "engineering"
+                const hasAccess = isEngineering ? false : app.hasAccess
+                const isLaunching = launchingAppId === app.id
+                const itemStyle = {
+                  ...moduleThemeStyles[app.id],
+                  // Durasi animasi masuk di-inline karena kelas duration-* juga
+                  // dipakai untuk transisi hover dan akan saling menimpa.
+                  animationDuration: "500ms",
+                  animationDelay: `${100 + index * 60}ms`,
+                }
+                const itemAnimation =
+                  "animate-in fill-mode-both fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+                const content = (
+                  <>
+                    <ItemMedia>
+                      <img
+                        src={SPARTA_APP_LOGOS[app.id]}
+                        alt=""
+                        className="size-10 object-contain transition-transform duration-200 ease-out group-hover/item:scale-105 sm:size-12 sm:tall:size-14"
+                      />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle className="font-semibold sm:tall:text-base">
+                        {app.name}
+                      </ItemTitle>
+                      <ItemDescription className="line-clamp-1 text-xs sm:text-sm">
+                        {isLaunching
+                          ? "Menyiapkan akses SSO..."
+                          : isEngineering
+                            ? "Modul ini sedang dalam pengembangan."
+                            : app.description}
+                      </ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      {isEngineering ? (
+                        <Badge variant="secondary">Segera hadir</Badge>
+                      ) : !hasAccess ? (
+                        <Badge variant="outline">
+                          <Lock data-icon="inline-start" />
+                          Tanpa akses
+                        </Badge>
+                      ) : isLaunching ? (
+                        <Loader2 className="size-5 animate-spin text-primary" />
+                      ) : (
+                        <ArrowUpRight className="size-5 text-primary transition-transform duration-200 ease-out group-hover/item:translate-x-0.5 group-hover/item:-translate-y-0.5" />
+                      )}
+                    </ItemActions>
+                  </>
+                )
 
-            return hasAccess ? (
-              <Item
-                key={app.id}
-                asChild
-                variant="outline"
-                role="listitem"
-                className={cn(
-                  itemAnimation,
-                  "cursor-pointer border-panel-foreground/10 bg-background/85 text-left transition duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:bg-background hover:shadow-md hover:shadow-primary/10 active:translate-y-0 active:shadow-none disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0 disabled:hover:shadow-none"
-                )}
-                style={itemStyle}
-              >
-                <button
-                  type="button"
-                  disabled={Boolean(launchingAppId)}
-                  onMouseEnter={() => setHoveredAppId(app.id)}
-                  onMouseLeave={() =>
-                    setHoveredAppId((current) =>
-                      current === app.id ? null : current
-                    )
-                  }
-                  onFocus={() => setHoveredAppId(app.id)}
-                  onBlur={() =>
-                    setHoveredAppId((current) =>
-                      current === app.id ? null : current
-                    )
-                  }
-                  onClick={() => {
-                    void handleLaunchModule(app.id)
-                  }}
-                >
-                  {content}
-                </button>
-              </Item>
-            ) : (
-              <Item
-                key={app.id}
-                variant="outline"
-                role="listitem"
-                aria-disabled="true"
-                className={cn(
-                  itemAnimation,
-                  "border-panel-foreground/10 bg-background/60 opacity-55"
-                )}
-                style={itemStyle}
-              >
-                {content}
-              </Item>
-            )
-          })}
-        </ItemGroup>
+                return hasAccess ? (
+                  <Item
+                    key={app.id}
+                    asChild
+                    variant="outline"
+                    role="listitem"
+                    className={cn(
+                      itemAnimation,
+                      "cursor-pointer border-panel-foreground/10 bg-background/85 text-left transition duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:bg-background hover:shadow-md hover:shadow-primary/10 active:translate-y-0 active:shadow-none disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                    )}
+                    style={itemStyle}
+                  >
+                    <button
+                      type="button"
+                      disabled={Boolean(launchingAppId)}
+                      onMouseEnter={() => setHoveredAppId(app.id)}
+                      onMouseLeave={() =>
+                        setHoveredAppId((current) =>
+                          current === app.id ? null : current
+                        )
+                      }
+                      onFocus={() => setHoveredAppId(app.id)}
+                      onBlur={() =>
+                        setHoveredAppId((current) =>
+                          current === app.id ? null : current
+                        )
+                      }
+                      onClick={() => {
+                        void handleLaunchModule(app.id)
+                      }}
+                    >
+                      {content}
+                    </button>
+                  </Item>
+                ) : (
+                  <Item
+                    key={app.id}
+                    variant="outline"
+                    role="listitem"
+                    aria-disabled="true"
+                    className={cn(
+                      itemAnimation,
+                      "border-panel-foreground/10 bg-background/60 opacity-55"
+                    )}
+                    style={itemStyle}
+                  >
+                    {content}
+                  </Item>
+                )
+              })}
+            </ItemGroup>
+          </div>
+        </div>
       </section>
     </AppShell>
   )

@@ -172,6 +172,15 @@
     0 24px 64px -32px rgb(16 24 32 / 0.3);
 }
 
+/* Area scroll tanpa scrollbar yang terlihat (scroll mouse/sentuh tetap jalan). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Satu ukuran judul section untuk seluruh halaman Tentang SPARTA. */
 @utility section-title {
   font-family: var(--font-heading);
