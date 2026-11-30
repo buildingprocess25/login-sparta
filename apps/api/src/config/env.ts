@@ -23,6 +23,11 @@ function loadEnvironmentFile() {
 
 loadEnvironmentFile()
 
+const provisioningSecret = z
+  .string()
+  .min(32, "Secret provisioning minimal 32 karakter")
+  .optional()
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -55,11 +60,36 @@ const envSchema = z.object({
   SPARTA_ENERGY_CALLBACK_URL: z
     .string()
     .url("SPARTA_ENERGY_CALLBACK_URL must be a valid URL"),
+  SPARTA_SIAGA_CALLBACK_URL: z
+    .string()
+    .url("SPARTA_SIAGA_CALLBACK_URL must be a valid URL"),
+  SPARTA_CARBONTRACK_CALLBACK_URL: z
+    .string()
+    .url("SPARTA_CARBONTRACK_CALLBACK_URL must be a valid URL"),
   SPARTA_INTERNAL_API_KEY: z
     .string()
     .min(1, "SPARTA_INTERNAL_API_KEY is required")
     .default("sparta-internal-sync-key-2026"),
   SPARTA_MASTER_PASSWORD: z.string().optional(),
+  // Initial password for users created via POST /v1/admin/users/sync.
+  // When unset, new sync users fall back to BRANCH_DEFAULT (branch name).
+  SPARTA_SYNC_DEFAULT_PASSWORD: z
+    .string()
+    .min(8, "SPARTA_SYNC_DEFAULT_PASSWORD must be at least 8 characters")
+    .optional(),
+  // Fase 2B: worker pengirim event provisioning ke modul. Mati secara bawaan;
+  // event tetap dicatat di outbox dan dikirim setelah worker dinyalakan.
+  SPARTA_PROVISIONING_WORKER_ENABLED: z.enum(["true", "false"]).optional(),
+  // Secret HMAC per modul, sama dengan yang disimpan modul penerima.
+  SPARTA_PROVISIONING_SECRET_BUILDING: provisioningSecret,
+  SPARTA_PROVISIONING_SECRET_MAINTENANCE: provisioningSecret,
+  SPARTA_PROVISIONING_SECRET_ENERGY: provisioningSecret,
+  SPARTA_PROVISIONING_SECRET_SIAGA: provisioningSecret,
+  SPARTA_PROVISIONING_SECRET_CARBONTRACK: provisioningSecret,
+  // Kunci privat RSA (PEM) untuk membuka password tersegel dari browser.
+  // Wajib sama di semua instance bila API berjalan lebih dari satu instance;
+  // kosong = dibuat otomatis saat start (cukup untuk satu instance).
+  SPARTA_CREDENTIAL_PRIVATE_KEY: z.string().optional(),
 })
 
 export type AppEnv = z.infer<typeof envSchema>

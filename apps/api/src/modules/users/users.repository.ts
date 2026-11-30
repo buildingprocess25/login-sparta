@@ -8,6 +8,7 @@ import type { Prisma, PrismaClient } from "@prisma/client"
 import type { SpartaLaunchableModuleId } from "@sparta/shared"
 
 import { prisma } from "../../db/prisma"
+import { normalizeBranchAlias } from "../master/branch-alias"
 import { publicModuleIdByPrismaId } from "../modules/modules.repository"
 
 export type UserListRecord = {
@@ -38,6 +39,9 @@ export type CreateUserInput = {
   branchName: string
   validBranchNames?: string[]
   role: keyof typeof UserRole
+  // When set, the user is created with this hash and must change it on
+  // first login (RESET_REQUIRED) instead of using the branch name.
+  initialPasswordHash?: string
   modules: Array<{
     moduleId: SpartaLaunchableModuleId
     role: string
@@ -107,7 +111,9 @@ function mapUserRecord(user: PrismaUserRecord): UserListRecord {
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
     modules: user.accesses.map((access) => ({
-      moduleId: publicModuleIdByPrismaId[access.moduleId],
+      moduleId: publicModuleIdByPrismaId[
+        access.moduleId
+      ] as SpartaLaunchableModuleId,
       role: access.role,
       isActive: access.isActive,
     })),
@@ -163,19 +169,35 @@ export class PrismaUsersRepository implements UsersRepository {
     return user ? mapUserRecord(user) : null
   }
 
-  async createUser(input: CreateUserInput, actorUserId: string | null) {
-    let branch = await this.client.branch.findUnique({
-      where: { code: input.branchCode },
-    })
+  /**
+   * Cari cabang resmi untuk kode/nama dari input: kode persis, lalu alias
+   * (kode atau nama lama yang pernah dipetakan admin). Kalau tetap tidak ada,
+   * cabang baru dibuat seperti perilaku lama agar sync modul tidak gagal;
+   * cabang ini dirapikan lewat alias di Fase 2.
+   */
+  private async resolveBranch(code: string, name: string) {
+    // Urutan: kode persis yang aktif, lalu alias, lalu kode persis yang sudah
+    // nonaktif. Setelah konversi ke kode Alfamart, kode lama (mis. CIKOKOL)
+    // tetap ada sebagai cabang nonaktif sekaligus alias cabang baru (KZ01);
+    // alias harus menang agar user masuk ke cabang yang aktif.
+    const exact = await this.client.branch.findUnique({ where: { code } })
+    if (exact?.isActive) return exact
 
-    if (!branch) {
-      branch = await this.client.branch.create({
-        data: {
-          code: input.branchCode,
-          name: input.branchName,
-        },
-      })
-    }
+    const aliases = [
+      ...new Set([normalizeBranchAlias(code), normalizeBranchAlias(name)]),
+    ]
+    const alias = await this.client.branchAlias.findFirst({
+      where: { alias: { in: aliases } },
+      include: { branch: true },
+    })
+    if (alias) return alias.branch
+    if (exact) return exact
+
+    return this.client.branch.create({ data: { code, name } })
+  }
+
+  async createUser(input: CreateUserInput, actorUserId: string | null) {
+    const branch = await this.resolveBranch(input.branchCode, input.branchName)
 
     const user = await this.client.user.create({
       data: {
@@ -185,7 +207,10 @@ export class PrismaUsersRepository implements UsersRepository {
         branchId: branch.id,
         validBranchNames: input.validBranchNames || [],
         role: UserRole[input.role],
-        passwordState: PasswordState.BRANCH_DEFAULT,
+        passwordHash: input.initialPasswordHash ?? null,
+        passwordState: input.initialPasswordHash
+          ? PasswordState.RESET_REQUIRED
+          : PasswordState.BRANCH_DEFAULT,
         status: UserStatus.ACTIVE,
         accesses: {
           create: input.modules.map((mod) => ({
@@ -226,23 +251,16 @@ export class PrismaUsersRepository implements UsersRepository {
     if (input.email !== undefined) data.email = input.email
     if (input.employeeId !== undefined) data.employeeId = input.employeeId
     if (input.fullName !== undefined) data.fullName = input.fullName
-    if (input.validBranchNames !== undefined) data.validBranchNames = input.validBranchNames
+    if (input.validBranchNames !== undefined)
+      data.validBranchNames = input.validBranchNames
     if (input.role !== undefined) data.role = UserRole[input.role]
     if (input.status !== undefined) data.status = UserStatus[input.status]
 
     if (input.branchCode !== undefined && input.branchName !== undefined) {
-      let branch = await this.client.branch.findUnique({
-        where: { code: input.branchCode },
-      })
-
-      if (!branch) {
-        branch = await this.client.branch.create({
-          data: {
-            code: input.branchCode,
-            name: input.branchName,
-          },
-        })
-      }
+      const branch = await this.resolveBranch(
+        input.branchCode,
+        input.branchName
+      )
 
       data.branch = { connect: { id: branch.id } }
     }

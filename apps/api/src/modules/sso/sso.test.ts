@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 
 import { createApp } from "../../app"
 import type { AppEnv } from "../../config/env"
-import type { AuthUserRecord } from "../auth/auth.repository"
+import type { SsoUserRecord } from "./sso.repository"
 
 const testEnv = {
   NODE_ENV: "test",
@@ -22,6 +22,10 @@ const testEnv = {
   SPARTA_MAINTENANCE_CALLBACK_URL:
     "https://maintenance.sparta.local/auth/sso/callback",
   SPARTA_ENERGY_CALLBACK_URL: "https://energy.sparta.local/auth/sso/callback",
+  SPARTA_SIAGA_CALLBACK_URL:
+    "https://siaga.sparta-alfamart.web.id/auth/sso/callback",
+  SPARTA_CARBONTRACK_CALLBACK_URL:
+    "https://grk.sparta-alfamart.web.id/api/auth/sso/callback",
   SPARTA_INTERNAL_API_KEY: "test-internal-api-key",
 } satisfies AppEnv
 
@@ -35,7 +39,7 @@ type LaunchRecord = {
   redirectUrl: string
   expiresAt: Date
   consumedAt: Date | null
-  user: AuthUserRecord
+  user: SsoUserRecord
 }
 
 class InMemorySsoRepository {
@@ -58,11 +62,13 @@ class InMemorySsoRepository {
   }
 }
 
-function createUser(): AuthUserRecord {
+function createUser(): SsoUserRecord {
   return {
     id: "user-1",
     email: "andi.halim@sparta.local",
+    employeeId: "2010123456",
     fullName: "Andi Halim",
+    branchCode: "JKP",
     branchName: "Jakarta Pusat",
     validBranchNames: ["Jakarta Pusat"],
     passwordHash: null,
@@ -72,7 +78,8 @@ function createUser(): AuthUserRecord {
     failedLoginCount: 0,
     lockedUntil: null,
     lastLoginAt: null,
-    access: ["building", "maintenance"],
+    access: ["building", "maintenance", "siaga"],
+    adminModules: [],
   }
 }
 
@@ -108,7 +115,7 @@ describe("SPARTA SSO exchange routes", () => {
     return launch
   }
 
-  it("consumes a valid launch token and returns the user payload", async () => {
+  it("consumes a valid launch token and returns the v2 user payload", async () => {
     const launch = addLaunch()
 
     const response = await request(createAppWithFakes())
@@ -117,10 +124,51 @@ describe("SPARTA SSO exchange routes", () => {
       .expect(200)
 
     expect(response.body.data.user).toEqual({
+      contractVersion: 2,
+      spartaUserId: "user-1",
+      employeeId: "2010123456",
       email: "andi.halim@sparta.local",
       fullName: "Andi Halim",
       branch: "Jakarta Pusat",
-      access: ["building", "maintenance"],
+      branchCode: "JKP",
+      access: ["building", "maintenance", "siaga"],
+    })
+    expect(repository.launches.get(launch.id)?.consumedAt).toBeInstanceOf(Date)
+  })
+
+  it("sends employeeId as null for a legacy user without NIK", async () => {
+    addLaunch({ user: { ...createUser(), employeeId: null } })
+
+    const response = await request(createAppWithFakes())
+      .post("/v1/sso/exchange")
+      .send({ moduleId: "building", launchToken: testLaunchToken })
+      .expect(200)
+
+    expect(response.body.data.user.employeeId).toBeNull()
+    expect(response.body.data.user.spartaUserId).toBe("user-1")
+  })
+
+  it("consumes a valid SIAGA launch token with moduleId 'siaga'", async () => {
+    const launch = addLaunch({
+      moduleId: "siaga",
+      redirectUrl:
+        "https://siaga.sparta-alfamart.web.id/auth/sso/callback?token=test",
+    })
+
+    const response = await request(createAppWithFakes())
+      .post("/v1/sso/exchange")
+      .send({ moduleId: "siaga", launchToken: testLaunchToken })
+      .expect(200)
+
+    expect(response.body.data.user).toEqual({
+      contractVersion: 2,
+      spartaUserId: "user-1",
+      employeeId: "2010123456",
+      email: "andi.halim@sparta.local",
+      fullName: "Andi Halim",
+      branch: "Jakarta Pusat",
+      branchCode: "JKP",
+      access: ["building", "maintenance", "siaga"],
     })
     expect(repository.launches.get(launch.id)?.consumedAt).toBeInstanceOf(Date)
   })
@@ -140,6 +188,35 @@ describe("SPARTA SSO exchange routes", () => {
     await request(createAppWithFakes())
       .post("/v1/sso/exchange")
       .send({ moduleId: "building", launchToken: testLaunchToken })
+      .expect(403)
+  })
+
+  it("rejects a launch token exchanged with mismatched siaga moduleId", async () => {
+    addLaunch({ moduleId: "siaga" })
+
+    await request(createAppWithFakes())
+      .post("/v1/sso/exchange")
+      .send({ moduleId: "building", launchToken: testLaunchToken })
+      .expect(403)
+  })
+
+  it("consumes a valid Carbontrack launch token with moduleId 'carbontrack'", async () => {
+    addLaunch({ moduleId: "carbontrack" })
+
+    const response = await request(createAppWithFakes())
+      .post("/v1/sso/exchange")
+      .send({ moduleId: "carbontrack", launchToken: testLaunchToken })
+      .expect(200)
+
+    expect(response.body.data.user.email).toBe("andi.halim@sparta.local")
+  })
+
+  it("rejects a Carbontrack launch token exchanged as another module", async () => {
+    addLaunch({ moduleId: "carbontrack" })
+
+    await request(createAppWithFakes())
+      .post("/v1/sso/exchange")
+      .send({ moduleId: "energy", launchToken: testLaunchToken })
       .expect(403)
   })
 

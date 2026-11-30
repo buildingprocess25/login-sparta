@@ -15,11 +15,7 @@ export class AuthError extends Error {
   readonly statusCode: number
   readonly code: string
 
-  constructor(
-    message: string,
-    statusCode: number,
-    code: string
-  ) {
+  constructor(message: string, statusCode: number, code: string) {
     super(message)
     this.statusCode = statusCode
     this.code = code
@@ -42,7 +38,9 @@ function toSessionDto(user: AuthUserRecord): SpartaSessionDto {
     email: user.email,
     fullName: user.fullName,
     branch: user.branchName,
+    role: user.role,
     access: user.access,
+    adminModules: user.adminModules,
     mustChangePassword:
       user.passwordState === "BRANCH_DEFAULT" ||
       user.passwordState === "RESET_REQUIRED",
@@ -50,7 +48,10 @@ function toSessionDto(user: AuthUserRecord): SpartaSessionDto {
 }
 
 function isUserLocked(user: AuthUserRecord, now: Date) {
-  return user.status === "LOCKED" || Boolean(user.lockedUntil && user.lockedUntil > now)
+  return (
+    user.status === "LOCKED" ||
+    Boolean(user.lockedUntil && user.lockedUntil > now)
+  )
 }
 
 export class AuthService {
@@ -62,12 +63,19 @@ export class AuthService {
     this.env = env
   }
 
-  async login(input: LoginInput, context: LoginContext): Promise<AuthSessionResult> {
+  async login(
+    input: LoginInput,
+    context: LoginContext
+  ): Promise<AuthSessionResult> {
     const now = new Date()
     const user = await this.repository.findUserByEmail(input.email)
 
     if (!user) {
-      throw new AuthError("Email atau password SPARTA tidak sesuai.", 401, "INVALID_CREDENTIALS")
+      throw new AuthError(
+        "Email atau password SPARTA tidak sesuai.",
+        401,
+        "INVALID_CREDENTIALS"
+      )
     }
 
     if (user.status === "INACTIVE") {
@@ -78,7 +86,11 @@ export class AuthService {
       throw new AuthError("Akun SPARTA sedang dikunci.", 403, "USER_LOCKED")
     }
 
-    if (user.access.length === 0) {
+    // Admin portal (SYSTEM_ADMIN, MASTER_ADMIN) bekerja di portal, jadi boleh
+    // login tanpa akses modul. User biasa tetap butuh minimal satu modul.
+    const isPortalAdmin =
+      user.role === "SYSTEM_ADMIN" || user.role === "MASTER_ADMIN"
+    if (user.access.length === 0 && !isPortalAdmin) {
       throw new AuthError(
         "Role Anda saat ini hanya dikonfigurasi untuk menerima notifikasi email dan tidak memiliki akses ke modul.",
         403,
@@ -90,7 +102,11 @@ export class AuthService {
 
     if (!isPasswordValid) {
       await this.repository.incrementFailedLogin(user.id)
-      throw new AuthError("Email atau password SPARTA tidak sesuai.", 401, "INVALID_CREDENTIALS")
+      throw new AuthError(
+        "Email atau password SPARTA tidak sesuai.",
+        401,
+        "INVALID_CREDENTIALS"
+      )
     }
 
     await this.repository.updateSuccessfulLogin(user.id, now)
@@ -126,7 +142,11 @@ export class AuthService {
 
   async getSession(rawToken: string | undefined) {
     if (!rawToken) {
-      throw new AuthError("Session SPARTA tidak ditemukan.", 401, "UNAUTHENTICATED")
+      throw new AuthError(
+        "Session SPARTA tidak ditemukan.",
+        401,
+        "UNAUTHENTICATED"
+      )
     }
 
     const isMaster = rawToken.startsWith("m.")
@@ -176,8 +196,9 @@ export class AuthService {
     }
 
     if (user.passwordState === "BRANCH_DEFAULT") {
-      const allowedBranches = [user.branchName, ...user.validBranchNames]
-        .map(b => b.trim().toUpperCase())
+      const allowedBranches = [user.branchName, ...user.validBranchNames].map(
+        (b) => b.trim().toUpperCase()
+      )
 
       return allowedBranches.includes(password.trim().toUpperCase())
     }

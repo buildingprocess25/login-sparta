@@ -20,6 +20,8 @@ ARG VITE_SPARTA_SSO_ENABLED
 ARG VITE_SPARTA_BUILDING_LOGIN_URL
 ARG VITE_SPARTA_MAINTENANCE_LOGIN_URL
 ARG VITE_SPARTA_ENERGY_LOGIN_URL
+ARG VITE_SPARTA_SIAGA_LOGIN_URL
+ARG VITE_SPARTA_CARBONTRACK_LOGIN_URL
 
 # Set environment variables for Vite
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
@@ -28,6 +30,8 @@ ENV VITE_SPARTA_SSO_ENABLED=$VITE_SPARTA_SSO_ENABLED
 ENV VITE_SPARTA_BUILDING_LOGIN_URL=$VITE_SPARTA_BUILDING_LOGIN_URL
 ENV VITE_SPARTA_MAINTENANCE_LOGIN_URL=$VITE_SPARTA_MAINTENANCE_LOGIN_URL
 ENV VITE_SPARTA_ENERGY_LOGIN_URL=$VITE_SPARTA_ENERGY_LOGIN_URL
+ENV VITE_SPARTA_SIAGA_LOGIN_URL=$VITE_SPARTA_SIAGA_LOGIN_URL
+ENV VITE_SPARTA_CARBONTRACK_LOGIN_URL=$VITE_SPARTA_CARBONTRACK_LOGIN_URL
 
 # Build the frontend web app
 RUN pnpm --filter @sparta/web build
@@ -38,8 +42,8 @@ FROM nginx:alpine
 # Copy built assets from builder
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
 
-# Configure Nginx for Single Page Application (SPA) routing
-RUN sed -i 's/location \/ {/location \/ { try_files $uri $uri\/ \/index.html; /' /etc/nginx/conf.d/default.conf
+# Nginx: routing SPA + header keamanan (HSTS, nosniff, dll.)
+COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 

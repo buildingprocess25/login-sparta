@@ -5,29 +5,57 @@ import type { z } from "zod"
 
 import type { AppEnv } from "../../config/env"
 import { requireSession } from "../../middleware/require-session"
-import { requireAdmin } from "../../middleware/require-admin"
+import {
+  requireUserAdmin,
+  scopeAllowsModule,
+  type UserAdminScope,
+} from "../../middleware/portal-access"
 import { requireInternalApiKey } from "../../middleware/require-internal-api-key"
 import {
   type AuthRepository,
   PrismaAuthRepository,
 } from "../auth/auth.repository"
 import { AuthService } from "../auth/auth.service"
+import {
+  type ProvisioningRepository,
+  PrismaProvisioningRepository,
+} from "../provisioning/provisioning.repository"
+import { ProvisioningService } from "../provisioning/provisioning.service"
 import { type UsersRepository, PrismaUsersRepository } from "./users.repository"
-import { createUserSchema, updateUserSchema, syncUserSchema } from "./users.schemas"
+import {
+  createUserSchema,
+  updateUserSchema,
+  syncUserSchema,
+} from "./users.schemas"
 import { UsersService } from "./users.service"
 
 export type UsersRouterOptions = {
   authRepository?: AuthRepository
   usersRepository?: UsersRepository
+  /** null = provisioning mati (bawaan saat NODE_ENV=test). */
+  provisioningRepository?: ProvisioningRepository | null
 }
 
 function createServices(env: AppEnv, options: UsersRouterOptions) {
   const authRepository = options.authRepository ?? new PrismaAuthRepository()
   const usersRepository = options.usersRepository ?? new PrismaUsersRepository()
+  const provisioningRepository =
+    options.provisioningRepository !== undefined
+      ? options.provisioningRepository
+      : env.NODE_ENV === "test"
+        ? null
+        : new PrismaProvisioningRepository()
+  const provisioningService = provisioningRepository
+    ? new ProvisioningService(provisioningRepository)
+    : null
 
   return {
     authService: new AuthService(authRepository, env),
-    usersService: new UsersService(usersRepository),
+    provisioningService,
+    usersService: new UsersService(usersRepository, {
+      syncDefaultPassword: env.SPARTA_SYNC_DEFAULT_PASSWORD,
+      provisioning: provisioningService ?? undefined,
+    }),
   }
 }
 
@@ -39,6 +67,35 @@ function invalidPayload(response: Response) {
     },
   })
 }
+
+function outOfScope(response: Response) {
+  response.status(403).json({
+    error: {
+      code: "FORBIDDEN_MODULE_SCOPE",
+      message: "Akses ditolak. Anda hanya admin untuk modul tertentu.",
+    },
+  })
+}
+
+/** User termasuk lingkup admin modul bila punya akses (aktif/nonaktif) ke modulnya. */
+function userInScope(
+  scope: UserAdminScope | undefined,
+  user: { modules: Array<{ moduleId: string }> }
+) {
+  return (
+    !!scope &&
+    (scope.all ||
+      user.modules.some((access) => scopeAllowsModule(scope, access.moduleId)))
+  )
+}
+
+/** Field yang boleh diubah admin modul; email, role, status berdampak ke semua modul. */
+const MODULE_ADMIN_EDITABLE = new Set([
+  "fullName",
+  "employeeId",
+  "branchCode",
+  "branchName",
+])
 
 function parseBody<TSchema extends z.ZodType>(
   schema: TSchema,
@@ -53,13 +110,124 @@ export function createUsersRouter(
   options: UsersRouterOptions = {}
 ) {
   const router = Router()
-  const { authService, usersService } = createServices(env, options)
+  const { authService, usersService, provisioningService } = createServices(
+    env,
+    options
+  )
   const sessionMiddleware = requireSession(authService)
+
+  function provisioningDisabled(response: Response) {
+    response.status(503).json({
+      error: {
+        code: "PROVISIONING_DISABLED",
+        message: "Provisioning modul tidak aktif di server ini.",
+      },
+    })
+  }
+
+  // Katalog role per modul untuk pilihan role di halaman Manajemen User.
+  router.get(
+    "/module-roles",
+    sessionMiddleware,
+    requireUserAdmin,
+    async (_request, response, next) => {
+      try {
+        if (!provisioningService) {
+          provisioningDisabled(response)
+          return
+        }
+        response.json({ data: await provisioningService.listModuleRoles() })
+      } catch (error) {
+        next(error)
+      }
+    }
+  )
+
+  router.post(
+    "/provisioning-events/:eventId/retry",
+    sessionMiddleware,
+    requireUserAdmin,
+    async (request, response, next) => {
+      try {
+        const eventId = request.params.eventId
+        if (!eventId || Array.isArray(eventId)) {
+          invalidPayload(response)
+          return
+        }
+        if (!provisioningService) {
+          provisioningDisabled(response)
+          return
+        }
+        const scope = request.userAdminScope
+        const requeued = await provisioningService.requeue(
+          eventId,
+          scope && !scope.all ? scope.modules : undefined
+        )
+        if (!requeued) {
+          response.status(404).json({
+            error: {
+              code: "PROVISIONING_EVENT_NOT_RETRYABLE",
+              message: "Event tidak ditemukan atau tidak berstatus gagal.",
+            },
+          })
+          return
+        }
+        response.json({ data: { ok: true } })
+      } catch (error) {
+        next(error)
+      }
+    }
+  )
+
+  router.get(
+    "/:userId/provisioning-events",
+    sessionMiddleware,
+    requireUserAdmin,
+    async (request, response, next) => {
+      try {
+        const userId = request.params.userId
+        if (!userId || Array.isArray(userId)) {
+          invalidPayload(response)
+          return
+        }
+        if (!provisioningService) {
+          provisioningDisabled(response)
+          return
+        }
+        const scope = request.userAdminScope
+        if (scope && !scope.all) {
+          const target = await usersService.getUser(userId)
+          if (!target || !userInScope(scope, target)) {
+            outOfScope(response)
+            return
+          }
+        }
+        const events = (
+          await provisioningService.listEventsForUser(userId)
+        ).filter((event) => scopeAllowsModule(scope, event.moduleId))
+        response.json({
+          data: events.map((event) => ({
+            id: event.id,
+            type: event.type,
+            moduleId: event.moduleId,
+            status: event.status,
+            attempts: event.attempts,
+            lastError: event.lastError,
+            nextAttemptAt: event.nextAttemptAt.toISOString(),
+            deliveredAt: event.deliveredAt?.toISOString() ?? null,
+            createdAt: event.createdAt.toISOString(),
+          })),
+        })
+      } catch (error) {
+        next(error)
+      }
+    }
+  )
 
   router.get(
     "/",
     sessionMiddleware,
-    requireAdmin,
+    requireUserAdmin,
     async (request, response, next) => {
       try {
         if (!request.spartaSession) {
@@ -67,8 +235,10 @@ export function createUsersRouter(
           return
         }
 
+        const scope = request.userAdminScope
+        const users = await usersService.listUsers()
         response.json({
-          data: await usersService.listUsers(),
+          data: users.filter((user) => userInScope(scope, user)),
         })
       } catch (error) {
         next(error)
@@ -88,7 +258,10 @@ export function createUsersRouter(
         }
 
         const user = await usersService.syncUser(payload)
-        response.status(200).json({ data: user })
+        // spartaUserId = ID portal yang disimpan modul (kontrak SSO v2).
+        response
+          .status(200)
+          .json({ data: user ? { ...user, spartaUserId: user.id } : user })
       } catch (error) {
         next(error)
       }
@@ -129,20 +302,28 @@ export function createUsersRouter(
 
         const authRepo = options.authRepository ?? new PrismaAuthRepository()
         const user = await authRepo.findUserById(request.spartaSession.user.id)
-        
+
         if (!user) {
-          response.status(401).json({ error: { code: "UNAUTHORIZED", message: "Akses ditolak" }})
+          response
+            .status(401)
+            .json({ error: { code: "UNAUTHORIZED", message: "Akses ditolak" } })
           return
         }
 
         const isValid = await authService.verifyPassword(user, payload.password)
-        
+
         if (!isValid) {
-          response.status(401).json({ error: { code: "INVALID_CREDENTIALS", message: "Password salah" }})
+          response.status(401).json({
+            error: { code: "INVALID_CREDENTIALS", message: "Password salah" },
+          })
           return
         }
 
-        await usersService.changeEmailAndBroadcast(request.spartaSession.user.id, payload.newEmail, env)
+        await usersService.changeEmailAndBroadcast(
+          request.spartaSession.user.id,
+          payload.newEmail,
+          env
+        )
         response.status(200).json({ data: { ok: true } })
       } catch (error) {
         next(error)
@@ -153,13 +334,28 @@ export function createUsersRouter(
   router.post(
     "/",
     sessionMiddleware,
-    requireAdmin,
+    requireUserAdmin,
     async (request, response, next) => {
       try {
         const payload = parseBody(createUserSchema, request.body)
 
         if (!payload || !request.spartaSession) {
           invalidPayload(response)
+          return
+        }
+
+        // Admin modul: hanya user biasa, dan akses awal hanya ke modulnya.
+        const scope = request.userAdminScope
+        if (
+          scope &&
+          !scope.all &&
+          (payload.role !== "USER" ||
+            payload.modules.length === 0 ||
+            payload.modules.some(
+              (module) => !scopeAllowsModule(scope, module.moduleId)
+            ))
+        ) {
+          outOfScope(response)
           return
         }
 
@@ -178,7 +374,7 @@ export function createUsersRouter(
   router.patch(
     "/:userId",
     sessionMiddleware,
-    requireAdmin,
+    requireUserAdmin,
     async (request, response, next) => {
       try {
         const userId = request.params.userId
@@ -193,6 +389,22 @@ export function createUsersRouter(
         if (!payload) {
           invalidPayload(response)
           return
+        }
+
+        // Admin modul: hanya user di lingkupnya dan hanya field tertentu.
+        const scope = request.userAdminScope
+        if (scope && !scope.all) {
+          const target = await usersService.getUser(userId)
+          if (
+            !target ||
+            !userInScope(scope, target) ||
+            Object.keys(payload).some(
+              (field) => !MODULE_ADMIN_EDITABLE.has(field)
+            )
+          ) {
+            outOfScope(response)
+            return
+          }
         }
 
         await usersService.updateUser(
@@ -211,7 +423,7 @@ export function createUsersRouter(
   router.put(
     "/:userId/access/:moduleId",
     sessionMiddleware,
-    requireAdmin,
+    requireUserAdmin,
     async (request, response, next) => {
       try {
         const userId = request.params.userId
@@ -226,6 +438,11 @@ export function createUsersRouter(
           !request.spartaSession
         ) {
           invalidPayload(response)
+          return
+        }
+
+        if (!scopeAllowsModule(request.userAdminScope, moduleId)) {
+          outOfScope(response)
           return
         }
 
@@ -248,7 +465,7 @@ export function createUsersRouter(
   router.delete(
     "/:userId/access/:moduleId",
     sessionMiddleware,
-    requireAdmin,
+    requireUserAdmin,
     async (request, response, next) => {
       try {
         const userId = request.params.userId
@@ -263,6 +480,11 @@ export function createUsersRouter(
           !request.spartaSession
         ) {
           invalidPayload(response)
+          return
+        }
+
+        if (!scopeAllowsModule(request.userAdminScope, moduleId)) {
+          outOfScope(response)
           return
         }
 

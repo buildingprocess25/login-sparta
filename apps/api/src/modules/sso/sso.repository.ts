@@ -1,9 +1,15 @@
-import type { ModuleLaunch, PrismaClient } from "@prisma/client"
+import type { ModuleLaunch, PrismaClient, SpartaModuleId } from "@prisma/client"
 import type { SpartaLaunchableModuleId } from "@sparta/shared"
 
 import { prisma } from "../../db/prisma"
 import type { AuthUserRecord } from "../auth/auth.repository"
 import { publicModuleIdByPrismaId } from "../modules/modules.repository"
+
+/** User untuk SSO exchange: data auth + identitas yang dikirim ke modul (kontrak v2). */
+export type SsoUserRecord = AuthUserRecord & {
+  employeeId: string | null
+  branchCode: string
+}
 
 export type SsoLaunchRecord = {
   id: string
@@ -13,7 +19,7 @@ export type SsoLaunchRecord = {
   redirectUrl: string
   expiresAt: Date
   consumedAt: Date | null
-  user: AuthUserRecord
+  user: SsoUserRecord
 }
 
 export type SsoRepository = {
@@ -25,8 +31,9 @@ type PrismaSsoLaunch = ModuleLaunch & {
   user: {
     id: string
     email: string
+    employeeId: string | null
     fullName: string
-    branch: { name: string }
+    branch: { code: string; name: string }
     validBranchNames: string[]
     passwordHash: string | null
     passwordState: AuthUserRecord["passwordState"]
@@ -36,17 +43,19 @@ type PrismaSsoLaunch = ModuleLaunch & {
     lockedUntil: Date | null
     lastLoginAt: Date | null
     accesses: Array<{
-      moduleId: "BUILDING" | "MAINTENANCE" | "ENERGY"
+      moduleId: SpartaModuleId
       module: { isActive: boolean; sortOrder: number }
     }>
   }
 }
 
-function mapUser(user: PrismaSsoLaunch["user"]): AuthUserRecord {
+function mapUser(user: PrismaSsoLaunch["user"]): SsoUserRecord {
   return {
     id: user.id,
     email: user.email,
+    employeeId: user.employeeId,
     fullName: user.fullName,
+    branchCode: user.branch.code,
     branchName: user.branch.name,
     validBranchNames: user.validBranchNames,
     passwordHash: user.passwordHash,
@@ -56,10 +65,19 @@ function mapUser(user: PrismaSsoLaunch["user"]): AuthUserRecord {
     failedLoginCount: user.failedLoginCount,
     lockedUntil: user.lockedUntil,
     lastLoginAt: user.lastLoginAt,
+    // Admin modul hanya dipakai halaman admin portal, tidak dikirim ke modul.
+    adminModules: [],
     access: user.accesses
-      .filter((access) => access.module.isActive)
+      .filter(
+        (access) => access.module.isActive && access.moduleId !== "ENGINEERING"
+      )
       .sort((left, right) => left.module.sortOrder - right.module.sortOrder)
-      .map((access) => publicModuleIdByPrismaId[access.moduleId]),
+      .map(
+        (access) =>
+          publicModuleIdByPrismaId[
+            access.moduleId
+          ] as AuthUserRecord["access"][number]
+      ),
   }
 }
 
@@ -67,7 +85,9 @@ function mapLaunch(launch: PrismaSsoLaunch): SsoLaunchRecord {
   return {
     id: launch.id,
     userId: launch.userId,
-    moduleId: publicModuleIdByPrismaId[launch.moduleId],
+    moduleId: publicModuleIdByPrismaId[
+      launch.moduleId
+    ] as SpartaLaunchableModuleId,
     launchTokenHash: launch.launchTokenHash ?? "",
     redirectUrl: launch.redirectUrl,
     expiresAt: launch.expiresAt ?? new Date(0),

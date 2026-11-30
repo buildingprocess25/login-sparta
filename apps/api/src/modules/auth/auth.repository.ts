@@ -5,10 +5,11 @@ import {
   UserStatus,
 } from "@prisma/client"
 import type { PrismaClient } from "@prisma/client"
+import type { SpartaLaunchableModuleId } from "@sparta/shared"
 
 import { prisma } from "../../db/prisma"
 
-export type AuthAccessModuleId = "building" | "maintenance" | "energy"
+export type AuthAccessModuleId = SpartaLaunchableModuleId
 
 export type AuthUserRecord = {
   id: string
@@ -24,6 +25,8 @@ export type AuthUserRecord = {
   lockedUntil: Date | null
   lastLoginAt: Date | null
   access: AuthAccessModuleId[]
+  /** Modul tempat user menjadi admin modul (ModuleRole.isModuleAdmin). */
+  adminModules: AuthAccessModuleId[]
 }
 
 export type CreateSessionInput = {
@@ -54,7 +57,45 @@ const moduleIdMap = {
   BUILDING: "building",
   MAINTENANCE: "maintenance",
   ENERGY: "energy",
-} satisfies Record<keyof typeof SpartaModuleId, AuthAccessModuleId>
+  SIAGA: "siaga",
+  CARBONTRACK: "carbontrack",
+} as const
+
+type LaunchablePrismaModuleId = keyof typeof moduleIdMap
+
+/** Ambil role admin modul dari katalog bersama data modul. */
+export const adminRoleInclude = {
+  roles: { where: { isModuleAdmin: true }, select: { code: true } },
+} as const
+
+/**
+ * Modul tempat user menjadi admin: akses aktif yang role-nya ditandai
+ * isModuleAdmin di katalog ModuleRole modul tersebut.
+ */
+export function adminModulesOf(
+  accesses: Array<{
+    moduleId: SpartaModuleId
+    role: string
+    isActive: boolean
+    module: { isActive: boolean; roles: Array<{ code: string }> }
+  }>
+): AuthAccessModuleId[] {
+  return accesses
+    .filter(
+      (access) =>
+        access.isActive &&
+        access.module.isActive &&
+        access.moduleId in moduleIdMap &&
+        access.module.roles.some((role) => role.code === access.role)
+    )
+    .map((access) => moduleIdMap[access.moduleId as LaunchablePrismaModuleId])
+}
+
+function isLaunchableModule(
+  moduleId: SpartaModuleId
+): moduleId is LaunchablePrismaModuleId {
+  return moduleId in moduleIdMap
+}
 
 type PrismaAuthUser = NonNullable<
   Awaited<ReturnType<PrismaAuthRepository["findPrismaUserByEmail"]>>
@@ -81,13 +122,17 @@ function mapUserRecord(user: PrismaAuthUser): AuthUserRecord {
     access: user.accesses
       .filter((access) => {
         if (!access.module.isActive) return false
-        if (access.moduleId === "MAINTENANCE" && access.role === "BRANCH_ADMIN") {
+        if (
+          access.moduleId === "MAINTENANCE" &&
+          access.role === "BRANCH_ADMIN"
+        ) {
           return false
         }
-        return true
+        return isLaunchableModule(access.moduleId)
       })
       .sort((left, right) => left.module.sortOrder - right.module.sortOrder)
-      .map((access) => moduleIdMap[access.moduleId]),
+      .map((access) => moduleIdMap[access.moduleId as LaunchablePrismaModuleId]),
+    adminModules: adminModulesOf(user.accesses),
   }
 }
 
@@ -118,7 +163,7 @@ export class PrismaAuthRepository implements AuthRepository {
         branch: true,
         accesses: {
           where: { isActive: true },
-          include: { module: true },
+          include: { module: { include: adminRoleInclude } },
         },
       },
     })
@@ -137,7 +182,7 @@ export class PrismaAuthRepository implements AuthRepository {
         branch: true,
         accesses: {
           where: { isActive: true },
-          include: { module: true },
+          include: { module: { include: adminRoleInclude } },
         },
       },
     })
@@ -173,7 +218,7 @@ export class PrismaAuthRepository implements AuthRepository {
             branch: true,
             accesses: {
               where: { isActive: true },
-              include: { module: true },
+              include: { module: { include: adminRoleInclude } },
             },
           },
         },
@@ -196,7 +241,7 @@ export class PrismaAuthRepository implements AuthRepository {
             branch: true,
             accesses: {
               where: { isActive: true },
-              include: { module: true },
+              include: { module: { include: adminRoleInclude } },
             },
           },
         },
