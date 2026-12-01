@@ -12,6 +12,15 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: ["runtgenographically-preposterous-shanel.ngrok-free.dev"],
+    allowedHosts: [
+      "runtgenographically-preposterous-shanel.ngrok-free.dev",
+      ".devtunnels.ms",
+    ],
+    proxy: {
+      "/v1": {
+        target: "http://localhost:10000",
+        changeOrigin: true,
+      },
+    },
   },
 })
