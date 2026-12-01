@@ -55,6 +55,7 @@ export const prismaModuleIdByPublicId = {
   energy: SpartaModuleId.ENERGY,
   siaga: SpartaModuleId.SIAGA,
   carbontrack: SpartaModuleId.CARBONTRACK,
+  "vendor-partnership": SpartaModuleId.VENDOR_PARTNERSHIP,
 } satisfies Record<SpartaLaunchableModuleId, SpartaModuleId>
 
 export const publicModuleIdByPrismaId = {
@@ -64,7 +65,26 @@ export const publicModuleIdByPrismaId = {
   ENGINEERING: "engineering",
   SIAGA: "siaga",
   CARBONTRACK: "carbontrack",
+  VENDOR_PARTNERSHIP: "vendor-partnership",
 } as const satisfies Record<keyof typeof SpartaModuleId, SharedSpartaModuleId>
+
+const prismaModuleIdBySharedId = {
+  ...prismaModuleIdByPublicId,
+  engineering: SpartaModuleId.ENGINEERING,
+} satisfies Record<SharedSpartaModuleId, SpartaModuleId>
+
+/**
+ * ID publik ke enum Prisma. Pakai peta ini, bukan toUpperCase(): ID publik
+ * boleh bertanda hubung ("vendor-partnership" = VENDOR_PARTNERSHIP).
+ */
+export function toPrismaModuleId(moduleId: SharedSpartaModuleId) {
+  return prismaModuleIdBySharedId[moduleId]
+}
+
+/** Enum Prisma ke ID publik (kebalikan toPrismaModuleId). */
+export function toPublicModuleId(moduleId: SpartaModuleId) {
+  return publicModuleIdByPrismaId[moduleId] as SharedSpartaModuleId
+}
 
 function mapModule(module: AppModule): ModuleRecord {
   return {

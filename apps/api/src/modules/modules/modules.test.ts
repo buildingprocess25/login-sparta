@@ -3,6 +3,7 @@ import request from "supertest"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { createApp } from "../../app"
+import { toPrismaModuleId, toPublicModuleId } from "./modules.repository"
 import type { AppEnv } from "../../config/env"
 import type {
   AuthRepository,
@@ -230,6 +231,14 @@ function createModule(
       callbackUrl: "https://grk.sparta-alfamart.web.id/api/auth/sso/callback",
       colorHex: "#902830",
     },
+    "vendor-partnership": {
+      name: "SPARTA Vendor Partnership",
+      shortName: "Vendor Partnership",
+      description:
+        "Jadwal cleaning signage toko, PJU, SPK, dan pelaksanaan pekerjaan vendor rekanan.",
+      callbackUrl: "https://vp.sparta-alfamart.web.id/auth/sso/callback",
+      colorHex: "#0e6fc6",
+    },
   } satisfies Record<
     SpartaLaunchableModuleId,
     Omit<ModuleRecord, "id" | "isActive" | "sortOrder">
@@ -243,6 +252,16 @@ function createModule(
     ...override,
   }
 }
+
+describe("module id mapping", () => {
+  it("maps hyphenated public ids to Prisma enum names and back", () => {
+    expect(toPrismaModuleId("vendor-partnership")).toBe("VENDOR_PARTNERSHIP")
+    expect(toPublicModuleId("VENDOR_PARTNERSHIP")).toBe("vendor-partnership")
+    expect(toPrismaModuleId("carbontrack")).toBe("CARBONTRACK")
+    expect(toPrismaModuleId("engineering")).toBe("ENGINEERING")
+    expect(toPublicModuleId("ENGINEERING")).toBe("engineering")
+  })
+})
 
 describe("SPARTA module routes", () => {
   let authRepository: InMemoryAuthRepository
@@ -260,8 +279,8 @@ describe("SPARTA module routes", () => {
     moduleRepository.modules.set("siaga", createModule("siaga", 4))
   })
 
-  function createAppWithFakes() {
-    return createApp(testEnv, {
+  function createAppWithFakes(env: AppEnv = testEnv) {
+    return createApp(env, {
       authRepository,
       moduleRepository,
     })
@@ -364,6 +383,83 @@ describe("SPARTA module routes", () => {
     await login(agent)
 
     await agent.post("/v1/modules/carbontrack/launch").expect(403)
+  })
+
+  it("launches Vendor Partnership to the callback from its env", async () => {
+    moduleRepository.modules.set(
+      "vendor-partnership",
+      createModule("vendor-partnership", 6)
+    )
+    const userWithVendorPartnership = createBranchDefaultUser({
+      access: ["vendor-partnership"],
+    })
+    authRepository.users.set(
+      userWithVendorPartnership.email,
+      userWithVendorPartnership
+    )
+
+    const agent = request.agent(
+      createAppWithFakes({
+        ...testEnv,
+        SPARTA_VENDOR_PARTNERSHIP_CALLBACK_URL:
+          "http://localhost:3000/auth/sso/callback",
+      })
+    )
+    await login(agent)
+
+    const response = await agent
+      .post("/v1/modules/vendor-partnership/launch")
+      .expect(200)
+    const redirectUrl = new URL(response.body.data.redirectUrl)
+
+    expect(redirectUrl.origin).toBe("http://localhost:3000")
+    expect(redirectUrl.pathname).toBe("/auth/sso/callback")
+    expect(redirectUrl.searchParams.get("token")).toHaveLength(43)
+    expect(response.body.data.moduleId).toBe("vendor-partnership")
+    expect(moduleRepository.launches).toContainEqual(
+      expect.objectContaining({
+        userId: "user-1",
+        moduleId: "vendor-partnership",
+        redirectUrl: response.body.data.redirectUrl,
+      })
+    )
+  })
+
+  it("falls back to module.callbackUrl when the Vendor Partnership env is empty", async () => {
+    moduleRepository.modules.set(
+      "vendor-partnership",
+      createModule("vendor-partnership", 6)
+    )
+    const userWithVendorPartnership = createBranchDefaultUser({
+      access: ["vendor-partnership"],
+    })
+    authRepository.users.set(
+      userWithVendorPartnership.email,
+      userWithVendorPartnership
+    )
+
+    const agent = request.agent(createAppWithFakes())
+    await login(agent)
+
+    const response = await agent
+      .post("/v1/modules/vendor-partnership/launch")
+      .expect(200)
+    const redirectUrl = new URL(response.body.data.redirectUrl)
+
+    expect(redirectUrl.origin).toBe("https://vp.sparta-alfamart.web.id")
+    expect(redirectUrl.pathname).toBe("/auth/sso/callback")
+    expect(redirectUrl.searchParams.get("token")).toHaveLength(43)
+  })
+
+  it("rejects launching Vendor Partnership when user lacks its access", async () => {
+    moduleRepository.modules.set(
+      "vendor-partnership",
+      createModule("vendor-partnership", 6)
+    )
+    const agent = request.agent(createAppWithFakes())
+    await login(agent)
+
+    await agent.post("/v1/modules/vendor-partnership/launch").expect(403)
   })
 
   it("creates an audit event and launch record with one-time token redirect", async () => {

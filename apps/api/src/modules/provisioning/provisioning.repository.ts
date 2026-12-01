@@ -1,4 +1,3 @@
-import { SpartaModuleId } from "@prisma/client"
 import type { Prisma, PrismaClient } from "@prisma/client"
 import type {
   SpartaModuleId as PublicModuleId,
@@ -6,6 +5,10 @@ import type {
 } from "@sparta/shared"
 
 import { prisma } from "../../db/prisma"
+import {
+  toPrismaModuleId,
+  toPublicModuleId,
+} from "../modules/modules.repository"
 
 export type ProvisioningEventRecord = {
   id: string
@@ -51,11 +54,6 @@ export type ProvisioningRepository = {
   /** moduleIds diisi = hanya event modul-modul ini (admin modul). */
   requeue(id: string, now: Date, moduleIds?: PublicModuleId[]): Promise<boolean>
 }
-
-const toPrismaModuleId = (moduleId: PublicModuleId) =>
-  moduleId.toUpperCase() as SpartaModuleId
-const toPublicModuleId = (moduleId: SpartaModuleId) =>
-  moduleId.toLowerCase() as PublicModuleId
 
 type PrismaEvent = Prisma.ProvisioningEventGetPayload<object>
 

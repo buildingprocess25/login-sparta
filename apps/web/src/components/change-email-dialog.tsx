@@ -31,6 +31,7 @@ const MODULE_NAMES: Record<string, string> = {
   energy: "SPARTA Energy",
   siaga: "SPARTA SIAGA",
   carbontrack: "SPARTA Carbontrack",
+  "vendor-partnership": "SPARTA Vendor Partnership",
   engineering: "SPARTA Engineering",
 }
 

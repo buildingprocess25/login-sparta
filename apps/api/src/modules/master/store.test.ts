@@ -50,7 +50,17 @@ class InMemoryStoreRepository implements StoreRepository {
   stores = new Map<string, StoreRecord>()
   audits: Array<{ action: string; entityId: string }> = []
   brandRules = new Map<string, SpartaModuleId[]>([
-    ["ALFAMART", ["BUILDING", "MAINTENANCE", "ENERGY", "SIAGA", "CARBONTRACK"]],
+    [
+      "ALFAMART",
+      [
+        "BUILDING",
+        "MAINTENANCE",
+        "ENERGY",
+        "SIAGA",
+        "CARBONTRACK",
+        "VENDOR_PARTNERSHIP",
+      ],
+    ],
     ["LAWSON", ["MAINTENANCE"]],
   ])
 
@@ -306,6 +316,30 @@ describe("StoreService brand rules", () => {
 
     expect(await codes("maintenance")).toContain("L001")
     expect(await codes("energy")).not.toContain("L001")
+  })
+
+  it("sends Alfamart stores, not Lawson, to Vendor Partnership", async () => {
+    const codes = (await service.listForModule("vendor-partnership")).map(
+      (store) => store.code
+    )
+
+    expect(codes).toContain("C218")
+    expect(codes).not.toContain("L001")
+  })
+
+  it("maps the hyphenated Vendor Partnership id in brand rules", async () => {
+    await service.setBrandModules(
+      "LAWSON",
+      { moduleIds: ["maintenance", "vendor-partnership"] },
+      "admin-1"
+    )
+
+    expect(repository.brandRules.get("LAWSON")).toEqual([
+      "MAINTENANCE",
+      "VENDOR_PARTNERSHIP",
+    ])
+    const lawson = (await service.listBrands()).find((b) => b.code === "LAWSON")
+    expect(lawson?.moduleIds).toEqual(["maintenance", "vendor-partnership"])
   })
 
   it("opens Lawson to Energy, then hides it again as inactive in delta sync", async () => {

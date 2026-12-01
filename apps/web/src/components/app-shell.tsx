@@ -205,7 +205,7 @@ function AppShell({
               {/* Mobile nav: satu baris horizontal scrollable (tanpa orphan wrap & target sentuh >= 44px) */}
               <nav
                 aria-label="Navigasi utama"
-                className="mt-2.5 flex items-center gap-1 overflow-x-auto border-t border-border/70 pt-2 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+                className="mt-2.5 flex [scrollbar-width:none] items-center gap-1 overflow-x-auto border-t border-border/70 pt-2 lg:hidden [&::-webkit-scrollbar]:hidden"
               >
                 {navItems.map((item) => {
                   const isActive = activeRoute === item.href
@@ -404,7 +404,7 @@ function AppShell({
           className={cn(
             "flex flex-1 flex-col",
             fitViewport
-              ? "min-h-0 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-8"
+              ? "scrollbar-none min-h-0 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-8"
               : "p-4 sm:p-8 lg:p-10"
           )}
         >

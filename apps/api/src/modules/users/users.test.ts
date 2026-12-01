@@ -530,6 +530,29 @@ describe("SPARTA internal user sync", () => {
     })
   })
 
+  it("accepts sync and sync-delete for moduleId 'vendor-partnership'", async () => {
+    const response = await sync(testEnv, "/v1/admin/users/sync", {
+      ...syncPayload,
+      role: "PIC",
+      moduleId: "vendor-partnership",
+    }).expect(200)
+
+    expect(response.body.data.modules).toEqual([
+      { moduleId: "vendor-partnership", role: "PIC", isActive: true },
+    ])
+
+    await sync(testEnv, "/v1/admin/users/sync-delete", {
+      spartaUserId: response.body.data.spartaUserId,
+      moduleId: "vendor-partnership",
+    }).expect(200)
+
+    expect(
+      usersRepository.users.get(response.body.data.spartaUserId)?.modules
+    ).toEqual([
+      { moduleId: "vendor-partnership", role: "PIC", isActive: false },
+    ])
+  })
+
   it("rejects sync-delete without spartaUserId and email", async () => {
     await sync(testEnv, "/v1/admin/users/sync-delete", {
       moduleId: "carbontrack",

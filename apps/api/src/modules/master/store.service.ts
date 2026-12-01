@@ -7,6 +7,10 @@ import type {
 import type { SpartaModuleId as PrismaModuleId } from "@prisma/client"
 
 import { AuthError } from "../auth/auth.service"
+import {
+  toPrismaModuleId,
+  toPublicModuleId,
+} from "../modules/modules.repository"
 import type { StoreRecord, StoreRepository } from "./store.repository"
 import type {
   CreateStoreInput,
@@ -15,10 +19,10 @@ import type {
   UpdateStoreInput,
 } from "./store.schemas"
 
-const toPrismaModule = (id: SpartaModuleId) =>
-  id.toUpperCase() as PrismaModuleId
-const toPublicModule = (id: PrismaModuleId) =>
-  id.toLowerCase() as SpartaModuleId
+const toPrismaModule = (id: SpartaModuleId): PrismaModuleId =>
+  toPrismaModuleId(id)
+const toPublicModule = (id: PrismaModuleId): SpartaModuleId =>
+  toPublicModuleId(id)
 
 export function toStoreDto(record: StoreRecord): MasterStoreAdminDto {
   return { ...record, updatedAt: record.updatedAt.toISOString() }

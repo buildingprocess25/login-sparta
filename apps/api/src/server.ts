@@ -1,3 +1,4 @@
+// Titik masuk API portal SPARTA: muat env, jalankan server Express, dan worker provisioning bila diaktifkan.
 import { createApp } from "./app"
 import { loadEnv } from "./config/env"
 import { PrismaProvisioningRepository } from "./modules/provisioning/provisioning.repository"
@@ -18,6 +19,7 @@ if (env.SPARTA_PROVISIONING_WORKER_ENABLED === "true") {
       energy: env.SPARTA_PROVISIONING_SECRET_ENERGY,
       siaga: env.SPARTA_PROVISIONING_SECRET_SIAGA,
       carbontrack: env.SPARTA_PROVISIONING_SECRET_CARBONTRACK,
+      "vendor-partnership": env.SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP,
     },
   })
   worker.start()

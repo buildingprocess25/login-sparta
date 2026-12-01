@@ -31,7 +31,14 @@ const session: SpartaSessionDto = {
   fullName: "Dev Admin",
   branch: "HEAD OFFICE",
   role: devRole,
-  access: ["building", "maintenance", "energy", "siaga", "carbontrack"],
+  access: [
+    "building",
+    "maintenance",
+    "energy",
+    "siaga",
+    "carbontrack",
+    "vendor-partnership",
+  ],
   mustChangePassword: false,
   adminModules: [],
 }
@@ -156,6 +163,14 @@ const modules: SpartaModuleDto[] = [
     colorHex: "#8a1c2b",
     hasAccess: true,
   },
+  {
+    id: "vendor-partnership",
+    name: "SPARTA Vendor Partnership",
+    shortName: "Vendor Partnership",
+    description: "Mode dev tiruan.",
+    colorHex: "#0e6fc6",
+    hasAccess: true,
+  },
 ]
 
 let aliasSeq = 1
@@ -201,7 +216,17 @@ const stores: MasterStoreAdminDto[] = [
 }))
 
 const storeBrandRules = new Map<string, string[]>([
-  ["ALFAMART", ["building", "maintenance", "energy", "siaga", "carbontrack"]],
+  [
+    "ALFAMART",
+    [
+      "building",
+      "maintenance",
+      "energy",
+      "siaga",
+      "carbontrack",
+      "vendor-partnership",
+    ],
+  ],
   ["LAWSON", ["maintenance"]],
 ])
 
@@ -462,7 +487,9 @@ function handleMaster(
   return fail(404, "NOT_FOUND", "Endpoint tiruan tidak tersedia.")
 }
 
-// Katalog role sama dengan isi migrasi 20261119110000 dan 20261130100000.
+// Katalog role sama dengan isi migrasi 20261119110000, 20261123100000,
+// 20261130100000 (Building) dan 20261130100200 (Vendor Partnership).
+// SIAGA sengaja kosong: backend menerima role apa pun untuk modul itu.
 const moduleRoles: ModuleRoleDto[] = [
   { moduleId: "building", code: "BRANCH BUILDING SUPPORT", label: "Branch Building Support" },
   { moduleId: "building", code: "BRANCH BUILDING SUPPORT DOKUMENTASI", label: "Branch Building Support Dokumentasi" },
@@ -502,6 +529,11 @@ const moduleRoles: ModuleRoleDto[] = [
   { moduleId: "carbontrack", code: "MANAGER", label: "Manager" },
   { moduleId: "carbontrack", code: "MANAGER_CABANG", label: "Manager Cabang" },
   { moduleId: "carbontrack", code: "SUPER_ADMIN", label: "Admin Super" },
+  { moduleId: "vendor-partnership", code: "BMC", label: "BMC" },
+  { moduleId: "vendor-partnership", code: "BNM_MANAGER", label: "BnM Manager" },
+  { moduleId: "vendor-partnership", code: "VENDOR", label: "Admin Vendor" },
+  { moduleId: "vendor-partnership", code: "PIC", label: "PIC Lapangan" },
+  { moduleId: "vendor-partnership", code: "ADMIN_HO", label: "Admin HO" },
 ]
 
 // Data tiruan, bukan karyawan sungguhan.

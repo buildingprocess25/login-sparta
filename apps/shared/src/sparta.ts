@@ -4,6 +4,7 @@ export const SPARTA_LAUNCHABLE_MODULE_IDS = [
   "energy",
   "siaga",
   "carbontrack",
+  "vendor-partnership",
 ] as const
 
 export const SPARTA_MODULE_IDS = [

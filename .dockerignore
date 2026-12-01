@@ -1,0 +1,9 @@
+# Jangan ikut ke konteks build image (API dan web): dependensi lokal, riwayat git,
+# dan file env yang bisa berisi kredensial (mis. .env.development, .env.e2e).
+**/node_modules
+.git
+**/.env
+**/.env.*
+!**/.env.example
+**/dist
+graphify-out
