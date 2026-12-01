@@ -219,6 +219,16 @@ Transisi: `USER` lama dinonaktifkan di katalog, dan akses portal ber-role `USER`
 
 Sisa pekerjaan: `/sync` belum memvalidasi role terhadap katalog. Validasi baru ditambahkan setelah CarbonTrack versi baru dideploy, supaya tambah pengguna dari CarbonTrack lama tidak terputus.
 
+### Role Building
+
+SPARTA Building menerima provisioning pada endpoint `POST /api/sparta/provisioning` (`https://api-building.sparta-alfamart.web.id/api/sparta/provisioning`).
+
+- **`access.granted`**: jika user belum ada di `user_cabang`, buat akun baru dengan role dari `access.role` (`USER` dipetakan ke `BRANCH BUILDING SUPPORT`). Jika sudah ada, aktifkan kembali akun (`is_active = true`) dan perbarui identitasnya tanpa menimpa role spesifik pada akun multi-cabang/multi-role.
+- **`user.updated`**: hanya memperbarui identitas (`sparta_user_id`, `employee_id`, `email_sat`, `nama_lengkap`); `jabatan` dan `cabang` lokal tidak disentuh.
+- **`access.revoked` / `user.deactivated`**: menonaktifkan akun (`is_active = false`, tanpa menghapus baris agar histori proyek tetap utuh) dan langsung mencabut semua sesi aktif (`auth_session`).
+- **Role admin modul (`isModuleAdmin = true`)**: `STORE & BRANCH CONTROLLING SPECIALIST` dan `BUILDING & MAINTENANCE SUPER HUMAN` (urutan ke-23 dan ke-24 agar tidak terpilih otomatis sebagai default).
+- **Aturan coverage cabang lokal (`user_branch_coverage`)**: sesuai pengecualian pada bagian *Aturan akses berbasis cabang* di atas, Building tetap memakai `branchCode` resmi Alfamart dari `/v1/master/branches` sebagai kunci cabang induk, namun mempertahankan pembatasan cakupan wilayah kerja operasional di dalam cabang induk yang digabung (misalnya Cikokol `KZ01` dan Cileungsi 2 `JZ01`) melalui tabel lokal `user_branch_coverage` (`covered_branch_code` / `covered_cabang`). Lihat detailnya di `sparta-be/docs/sparta-login-integration.md`.
+
 ### Role Vendor Partnership
 
 SPARTA Vendor Partnership (`moduleId` `vendor-partnership`, enum `VENDOR_PARTNERSHIP`) mengelola jadwal cleaning signage toko, PJU, SPK, dan pelaksanaan pekerjaan vendor rekanan. Callback SSO produksi `https://vp.sparta-alfamart.web.id/auth/sso/callback`. Untuk uji lokal isi `SPARTA_VENDOR_PARTNERSHIP_CALLBACK_URL` (mis. `http://localhost:3000/auth/sso/callback`); env ini opsional, dan saat kosong launch memakai `AppModule.callbackUrl` dari database. Katalog role diisi migrasi `20261130100200`:
