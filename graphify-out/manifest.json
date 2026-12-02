@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/modules/users/users.repository.ts": {
-    "mtime": 1796178926.3295212,
-    "seen": 1796180147.0902565,
-    "ast_hash": "fe8f8059c0a903b65543b7017279f122",
+    "mtime": 1796183335.0143764,
+    "seen": 1796200991.1471438,
+    "ast_hash": "cc93c50ccfded8c35850082dc761f019",
     "semantic_hash": ""
   },
   "apps/api/src/modules/users/users.routes.ts": {
@@ -312,15 +312,15 @@
     "semantic_hash": ""
   },
   "apps/api/src/modules/users/users.service.ts": {
-    "mtime": 1796178926.3295212,
-    "seen": 1796180147.0902565,
-    "ast_hash": "38f58bd57a1b77108133a5a9f2ee7272",
+    "mtime": 1796183374.40186,
+    "seen": 1796200991.1471438,
+    "ast_hash": "dfd1f1a994dea8772964875c63674525",
     "semantic_hash": ""
   },
   "apps/api/src/modules/users/users.test.ts": {
-    "mtime": 1796178926.3306992,
-    "seen": 1796180147.0902565,
-    "ast_hash": "a570de9387453b9d627d9b3865a14116",
+    "mtime": 1796183374.4445384,
+    "seen": 1796200991.1471438,
+    "ast_hash": "feb0d213bf24e8d7c14b134de5818db1",
     "semantic_hash": ""
   },
   "apps/api/src/scripts/seed-users.ts": {
@@ -876,9 +876,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/modules/master/master-admin.repository.ts": {
-    "mtime": 1795158072.2268572,
-    "seen": 1795158401.4435453,
-    "ast_hash": "ca4c6e0575a6f942bca91397b08a851a",
+    "mtime": 1796183770.2356255,
+    "seen": 1796200991.1471438,
+    "ast_hash": "c12c94652225cc9be921addfa92ea78e",
     "semantic_hash": ""
   },
   "apps/api/src/modules/master/master-admin.routes.ts": {
@@ -1224,9 +1224,9 @@
     "semantic_hash": ""
   },
   "docs/plan/sisa-plan-sparta.md": {
-    "mtime": 1796182742.1658049,
-    "seen": 1796182749.4469981,
-    "ast_hash": "b17f07416c7de3f06fc28e3f0b92ba4c",
+    "mtime": 1796200980.5058346,
+    "seen": 1796200991.1471438,
+    "ast_hash": "c287f9b83f5f4b9386649be46cb35e0c",
     "semantic_hash": ""
   },
   "apps/web/src/components/module-role-select.tsx": {
@@ -1533,6 +1533,12 @@
     "mtime": 1796182715.574165,
     "seen": 1796182749.4469981,
     "ast_hash": "90afd2df2087bedb28f33032f9a7f9a1",
+    "semantic_hash": ""
+  },
+  "apps/api/src/scripts/deactivate-stores.ts": {
+    "mtime": 1796183195.303163,
+    "seen": 1796200991.1471438,
+    "ast_hash": "36281b9bc987da0a8eead54873115e2a",
     "semantic_hash": ""
   },
   "package-lock.json": {
