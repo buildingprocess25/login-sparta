@@ -111,6 +111,38 @@ model Store {
   @@index([updatedAt])
 }
 
+enum StoreSyncStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+/// Riwayat sync master Toko dari Google Sheet (Fase 3). Sheet hanya dibaca.
+/// Sheet menang untuk nama, cabang, F/R, dan koordinat; toko yang tidak ada di
+/// Sheet hanya dilaporkan di `details`, tidak dinonaktifkan.
+model StoreSyncRun {
+  id               String          @id @default(cuid())
+  /// MANUAL atau NIGHTLY.
+  trigger          String
+  /// User yang menekan tombol sync; kosong untuk sync malam.
+  triggeredById    String?
+  status           StoreSyncStatus @default(RUNNING)
+  startedAt        DateTime
+  finishedAt       DateTime?
+  sheetRowCount    Int?
+  addedCount       Int             @default(0)
+  updatedCount     Int             @default(0)
+  reactivatedCount Int             @default(0)
+  unchangedCount   Int             @default(0)
+  notInSheetCount  Int             @default(0)
+  issueCount       Int             @default(0)
+  /// { issues, notInSheet, changes }: daftar yang dipotong untuk ditampilkan.
+  details          Json?
+  errorMessage     String?
+
+  @@index([startedAt])
+}
+
 /// Aturan brand toko: modul mana yang menerima toko brand ini lewat
 /// GET /v1/master/stores. Brand tanpa aturan dikirim ke semua modul.
 model StoreBrand {

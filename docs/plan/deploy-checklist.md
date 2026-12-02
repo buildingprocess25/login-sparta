@@ -20,12 +20,13 @@ Semua migrasi di tahap ini hanya MENAMBAH tabel/kolom dengan nilai bawaan. Kode 
 
 - [ ] **1.1** Umumkan jendela maintenance singkat (opsional; tidak ada downtime yang diharapkan).
 - [ ] **1.2** Backup ulang kalau jaraknya jauh dari 0.1.
-- [ ] **1.3 Jalankan migrasi** dari server/console aplikasi API (DATABASE_URL produksi): `pnpm --filter @sparta/api prisma:migrate:deploy`. Cek dulu dengan `prisma migrate status`. Yang tertunda (5):
+- [ ] **1.3 Jalankan migrasi** dari server/console aplikasi API (DATABASE_URL produksi): `pnpm --filter @sparta/api prisma:migrate:deploy`. Cek dulu dengan `prisma migrate status`. Per 2026-12-02 (dicek baca saja) produksi sudah menjalankan semua migrasi sampai `20261130100000_building_module_roles`; yang tertunda hanya `20261202090000_add_store_sync_run`. Daftar lama (sudah jalan):
   - `20261119100000_add_area_and_branch_alias`
   - `20261119100100_add_master_admin_role`
   - `20261119110000_add_module_roles_and_provisioning`
   - `20261120024911_add_store_master`
   - `20261120030225_add_store_brand_modules`
+  - `20261202090000_add_store_sync_run` (riwayat sync Sheet toko; hanya menambah tabel)
 - [ ] **1.4 Cek katalog role:** `SELECT "moduleId", count(*) FROM "ModuleRole" GROUP BY 1;`. Harus ada ENERGY 5, MAINTENANCE 5, CARBONTRACK 1. Di produksi tabel AppModule sudah berisi, jadi migrasi mengisinya otomatis. Kalau tetap kosong, jalankan ulang hanya blok `INSERT INTO "ModuleRole"` dari migrasi `20261119110000`. **Jangan jalankan `seed.ts` di produksi:** seed mereset password akun seed ke password awal.
 - [ ] **1.5 Deploy API** (kode terbaru). **JANGAN** menjalankan `convert-branch-codes.ts`.
 - [ ] **1.6 Deploy web** (Docker, memakai `apps/web/nginx.conf`).
@@ -56,7 +57,11 @@ Tahap ini mengubah `branch` dan `branchCode` yang dikirim ke modul untuk sekitar
 - [ ] **3.3 Dry-run** (izin user): `pnpm --filter @sparta/api exec tsx src/scripts/convert-branch-codes.ts --allow-remote`. Periksa laporannya: 36 cabang Alfamart + HEAD, 6 cabang digabung, dan daftar cabang tanpa kode.
 - [ ] **3.4 Apply:** perintah yang sama dengan `--apply`.
 - [ ] **3.5 Isi master toko di produksi.** Skrip impor toko dan area saat ini hanya ada di scratchpad sesi; **buat versi repo dulu** (portal) sebelum tahap ini.
-- [ ] **3.6** Kabari modul: CarbonTrack pindah ke `STORE_MASTER_SOURCE=portal`; Energy menjalankan dry-run cabang lalu menyalakan cron `sync-sparta-branches`.
+- [ ] **3.6 Sync Google Sheet toko** (setelah 3.5):
+  - Isi env API dengan nilai yang dipakai CarbonTrack, tetapi berawalan `GOOGLE_STORE_` (nama `GOOGLE_CLIENT_ID` dst. di portal sudah dipakai Gmail OTP): `GOOGLE_STORE_SPREADSHEET_ID`, `GOOGLE_STORE_SHEET_RANGE`, dan salah satu kredensial: `GOOGLE_STORE_CLIENT_ID` + `GOOGLE_STORE_CLIENT_SECRET` + `GOOGLE_STORE_REFRESH_TOKEN`, atau `GOOGLE_STORE_SERVICE_ACCOUNT_EMAIL` + `GOOGLE_STORE_SERVICE_ACCOUNT_PRIVATE_KEY`.
+  - Restart API, buka Data Master > Toko, tekan **Sinkronkan sekarang**. Periksa Rincian: perubahan (Sheet menimpa nama, cabang, F/R, koordinat), toko yang tidak ada di Sheet (hanya dilaporkan), dan baris bermasalah (cabang tak dikenal: tambah alias).
+  - Kalau hasilnya benar, set `SPARTA_STORE_SHEET_SYNC_ENABLED=true` di **satu** instance API saja, lalu restart. Sync jalan tiap malam mulai 01.00 WIB.
+- [ ] **3.7** Kabari modul: CarbonTrack pindah ke `STORE_MASTER_SOURCE=portal`; Energy menjalankan dry-run cabang lalu menyalakan cron `sync-sparta-branches`.
 
 ## Setelah semua tahap
 

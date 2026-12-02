@@ -89,27 +89,19 @@ export class UsersService {
         )
       }
 
-      // Profile data (fullName, primary branch) belongs to the user's existing
-      // portal account; a module sync must not overwrite it. Only extend the
-      // list of branches the user is known under.
-      const currentBranchNames = existingUser.validBranchNames || []
-      const mergedBranchNames = new Set(currentBranchNames)
-      if (input.branchName) {
-        mergedBranchNames.add(input.branchName)
-      }
-
-      const updates: UsersServiceUpdateInput = {}
-      if (mergedBranchNames.size !== currentBranchNames.length) {
-        updates.validBranchNames = Array.from(mergedBranchNames)
-      }
+      // Profil (nama, cabang) dan validBranchNames milik akun portal; sync dari
+      // modul tidak mengubahnya. validBranchNames adalah daftar password yang
+      // diterima untuk akun BRANCH_DEFAULT, jadi menambah nama dari modul sama
+      // dengan menambah password (keputusan user 2026-11-23).
+      //
       // Re-adding a module to a user deactivated by sync-delete must make the
       // account usable again. LOCKED is a security state and stays untouched.
       if (existingUser.status === "INACTIVE") {
-        updates.status = "ACTIVE"
-      }
-
-      if (Object.keys(updates).length > 0) {
-        await this.repository.updateUser(existingUser.id, updates, null)
+        await this.repository.updateUser(
+          existingUser.id,
+          { status: "ACTIVE" },
+          null
+        )
       }
 
       return this.repository.findUserById(existingUser.id)

@@ -33,11 +33,23 @@ import {
   updateStoreSchema,
 } from "./store.schemas"
 import { StoreService } from "./store.service"
+import { storeSheetConfig } from "./store-sheet"
+import { PrismaStoreSyncRepository } from "./store-sync.repository"
+import { StoreSheetSyncService } from "./store-sync.service"
 
 export type MasterAdminRouterOptions = {
   authRepository?: AuthRepository
   masterAdminRepository?: MasterAdminRepository
   storeRepository?: StoreRepository
+  /** Dibagi dengan penjadwal sync malam di server.ts. */
+  storeSheetSync?: StoreSheetSyncService
+}
+
+export function createStoreSheetSyncService(env: AppEnv) {
+  return new StoreSheetSyncService(new PrismaStoreSyncRepository(), {
+    config: storeSheetConfig(env),
+    scheduleEnabled: env.SPARTA_STORE_SHEET_SYNC_ENABLED === "true",
+  })
 }
 
 function parseBody<TSchema extends z.ZodType>(
@@ -79,6 +91,8 @@ export function createMasterAdminRouter(
   const storeService = new StoreService(
     options.storeRepository ?? new PrismaStoreRepository()
   )
+  const storeSheetSync =
+    options.storeSheetSync ?? createStoreSheetSyncService(env)
 
   // Baca: admin sistem, admin data master, dan admin modul. Ubah (selain GET):
   // hanya admin sistem dan admin data master, karena data ini dipakai semua modul.
@@ -233,6 +247,33 @@ export function createMasterAdminRouter(
         actorId(request)
       )
       response.json({ data: { code: request.params.code } })
+    } catch (error) {
+      next(error)
+    }
+  })
+
+  // Sync dari Google Sheet: status + riwayat, rincian satu run, dan tombol
+  // "sinkronkan sekarang". POST mengembalikan 202; web memantau lewat GET.
+  router.get("/store-sync", async (_request, response, next) => {
+    try {
+      response.json({ data: await storeSheetSync.status() })
+    } catch (error) {
+      next(error)
+    }
+  })
+
+  router.get("/store-sync/:id", async (request, response, next) => {
+    try {
+      response.json({ data: await storeSheetSync.getRun(request.params.id) })
+    } catch (error) {
+      next(error)
+    }
+  })
+
+  router.post("/store-sync", async (request, response, next) => {
+    try {
+      const run = await storeSheetSync.start("MANUAL", actorId(request))
+      response.status(202).json({ data: run })
     } catch (error) {
       next(error)
     }

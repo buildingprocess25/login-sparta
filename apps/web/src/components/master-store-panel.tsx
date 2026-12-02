@@ -17,6 +17,7 @@ import { MasterStoreDialog } from "@/components/master-store-dialog"
 import { StatCard } from "@/components/stat-card"
 import { StatusBadge } from "@/components/status-badge"
 import { StoreBrandAccess } from "@/components/store-brand-access"
+import { StoreSheetSync } from "@/components/store-sheet-sync"
 import { TablePagination } from "@/components/table-pagination"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -317,7 +318,10 @@ export function MasterStorePanel({
                 ) : null}
               </div>
             </div>
-            <StoreBrandAccess readOnly={readOnly} />
+            <div className="flex flex-col gap-1">
+              <StoreBrandAccess readOnly={readOnly} />
+              <StoreSheetSync readOnly={readOnly} onSynced={reload} />
+            </div>
           </div>
         </CardHeader>
         <CardContent>

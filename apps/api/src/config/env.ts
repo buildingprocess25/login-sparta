@@ -100,6 +100,19 @@ const envSchema = z.object({
   // Wajib sama di semua instance bila API berjalan lebih dari satu instance;
   // kosong = dibuat otomatis saat start (cukup untuk satu instance).
   SPARTA_CREDENTIAL_PRIVATE_KEY: z.string().optional(),
+  // Fase 3: sync master Toko dari Google Sheet (hanya baca). Nilainya sama
+  // dengan yang dipakai CarbonTrack, tetapi berawalan GOOGLE_STORE_ karena
+  // GOOGLE_CLIENT_ID/SECRET/REFRESH_TOKEN di portal dipakai Gmail OTP.
+  // Sync malam mati secara bawaan; nyalakan di SATU instance saja.
+  SPARTA_STORE_SHEET_SYNC_ENABLED: z.enum(["true", "false"]).optional(),
+  GOOGLE_STORE_SPREADSHEET_ID: z.string().optional(),
+  GOOGLE_STORE_SHEET_RANGE: z.string().optional(),
+  GOOGLE_STORE_CLIENT_ID: z.string().optional(),
+  GOOGLE_STORE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_STORE_REFRESH_TOKEN: z.string().optional(),
+  GOOGLE_STORE_SERVICE_ACCOUNT_EMAIL: z.string().optional(),
+  GOOGLE_STORE_SERVICE_ACCOUNT_PRIVATE_KEY: z.string().optional(),
+  GOOGLE_STORE_API_KEY: z.string().optional(),
 })
 
 export type AppEnv = z.infer<typeof envSchema>

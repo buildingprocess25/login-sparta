@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import type { AppEnv } from "../../config/env"
 import { verifyPasswordHash } from "../../services/security/password-hash"
+import { AuthService } from "../auth/auth.service"
 import type {
   AuthRepository,
   AuthSessionRecord,
@@ -492,7 +493,7 @@ describe("SPARTA internal user sync", () => {
       passwordState: "USER_SET",
       status: "ACTIVE",
     })
-    expect(updated?.validBranchNames).toEqual(["Bandung", "HEAD OFFICE"])
+    expect(updated?.validBranchNames).toEqual(["Bandung"])
     expect(updated?.modules).toEqual(
       expect.arrayContaining([
         { moduleId: "energy", role: "MANAGER", isActive: true },
@@ -500,6 +501,24 @@ describe("SPARTA internal user sync", () => {
       ])
     )
     expect(usersRepository.createInputs).toHaveLength(0)
+  })
+
+  it("never adds a synced branch name as a password for a branch-default user", async () => {
+    const user = await seedExistingUser({ passwordState: "BRANCH_DEFAULT" })
+
+    await sync(testEnv, "/v1/admin/users/sync", syncPayload).expect(200)
+
+    const updated = usersRepository.users.get(user.id)
+    expect(updated?.validBranchNames).toEqual(["Bandung"])
+
+    const auth = new AuthService(new InMemoryAuthRepository(), testEnv)
+    const record = {
+      ...updated,
+      passwordHash: null,
+      passwordState: "BRANCH_DEFAULT",
+    } as unknown as AuthUserRecord
+    expect(await auth.verifyPassword(record, "HEAD OFFICE")).toBe(false)
+    expect(await auth.verifyPassword(record, "Bandung")).toBe(true)
   })
 
   it("returns spartaUserId in the sync response", async () => {

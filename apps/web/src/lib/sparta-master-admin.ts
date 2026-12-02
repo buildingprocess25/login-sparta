@@ -8,6 +8,9 @@ import {
   type MasterStoreStatusFilter,
   type SpartaModuleId,
   type StoreBrandAdminDto,
+  type StoreSyncRunDetailDto,
+  type StoreSyncRunDto,
+  type StoreSyncStatusDto,
 } from "@sparta/shared"
 
 import { apiFetch } from "@/lib/api-client"
@@ -173,6 +176,29 @@ export async function updateMasterStore(
 
 export async function listStoreBrands() {
   const result = await apiFetch<ApiSuccess<StoreBrand[]>>(path("store-brands"))
+  return result.data
+}
+
+export async function getStoreSyncStatus() {
+  const result = await apiFetch<ApiSuccess<StoreSyncStatusDto>>(
+    path("store-sync")
+  )
+  return result.data
+}
+
+export async function getStoreSyncRun(id: string) {
+  const result = await apiFetch<ApiSuccess<StoreSyncRunDetailDto>>(
+    path("store-sync", id)
+  )
+  return result.data
+}
+
+/** Mulai sync dari Google Sheet; hasilnya dipantau lewat getStoreSyncStatus. */
+export async function startStoreSync() {
+  const result = await apiFetch<ApiSuccess<StoreSyncRunDto>>(
+    path("store-sync"),
+    { method: "POST" }
+  )
   return result.data
 }
 

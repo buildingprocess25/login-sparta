@@ -182,6 +182,74 @@ export type MasterStoreListMeta = {
   withoutSubAreaCount: number
 }
 
+export type StoreSyncRunStatus = "RUNNING" | "SUCCESS" | "FAILED"
+export type StoreSyncTrigger = "MANUAL" | "NIGHTLY"
+
+/** Satu kali sync master Toko dari Google Sheet. */
+export type StoreSyncRunDto = {
+  id: string
+  trigger: StoreSyncTrigger
+  status: StoreSyncRunStatus
+  startedAt: string
+  finishedAt: string | null
+  /** Baris toko valid di Sheet. */
+  sheetRowCount: number | null
+  addedCount: number
+  updatedCount: number
+  reactivatedCount: number
+  unchangedCount: number
+  /** Toko aktif portal yang tidak ada di Sheet. Hanya dilaporkan, tidak dinonaktifkan. */
+  notInSheetCount: number
+  /** Baris Sheet yang dilewati atau cabangnya tidak dikenal. */
+  issueCount: number
+  errorMessage: string | null
+}
+
+export type StoreSyncIssueDto = {
+  /** Nomor baris di Sheet, bila ada. */
+  line: number | null
+  code: string | null
+  reason: string
+}
+
+export type StoreSyncMissingDto = {
+  code: string
+  name: string
+  branchCode: string
+  source: string
+}
+
+export type StoreSyncChangeField =
+  | "created"
+  | "name"
+  | "branch"
+  | "ownershipType"
+  | "coordinates"
+  | "isActive"
+
+export type StoreSyncChangeDto = {
+  code: string
+  field: StoreSyncChangeField
+  before: string | null
+  after: string | null
+}
+
+/** Rincian satu sync. Daftar dipotong; jumlah lengkap ada di hitungan run. */
+export type StoreSyncRunDetailDto = StoreSyncRunDto & {
+  issues: StoreSyncIssueDto[]
+  notInSheet: StoreSyncMissingDto[]
+  changes: StoreSyncChangeDto[]
+}
+
+/** GET /v1/admin/master/store-sync */
+export type StoreSyncStatusDto = {
+  /** Env Spreadsheet ID dan kredensial Google sudah diisi. */
+  configured: boolean
+  /** Sync malam dinyalakan di server ini. */
+  scheduleEnabled: boolean
+  runs: StoreSyncRunDto[]
+}
+
 export type SpartaUserStatus = "ACTIVE" | "INACTIVE" | "LOCKED"
 
 /** User untuk halaman admin Manajemen User (GET /v1/admin/users). */

@@ -84,7 +84,7 @@ Membuat user portal baru atau memberi akses modul ke user yang sudah ada. Respon
 
 Email user hanya bisa diganti lewat portal. Untuk user yang sudah punya `spartaUserId`, form admin modul membuat email read-only, dan sync dari modul tidak mengubah email di portal.
 
-`branchCode` dan `branchName` wajib untuk user baru (tanpa keduanya: `400 BRANCH_REQUIRED`). Untuk user yang sudah ada boleh dikosongkan, mis. saat modul hanya melapor ganti role: role tetap diperbarui dan `validBranchNames` tidak berubah. Kalau diisi, `branchName` ditambahkan ke `validBranchNames` user.
+`branchCode` dan `branchName` wajib untuk user baru (tanpa keduanya: `400 BRANCH_REQUIRED`) dan hanya dipakai saat membuat user baru. Untuk user yang sudah ada, cabang kiriman boleh dikosongkan dan diabaikan: tidak mengubah profil (nama, cabang) maupun `validBranchNames` (keputusan user 2026-11-23; `validBranchNames` adalah daftar password akun `BRANCH_DEFAULT`). Yang tetap diproses untuk user yang sudah ada: role/akses modul diperbarui bila berbeda, dan user `INACTIVE` diaktifkan lagi (`LOCKED` tidak disentuh).
 
 ### POST /v1/admin/users/sync-delete (modul ke portal, API key internal)
 

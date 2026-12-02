@@ -12,6 +12,7 @@ import {
   type MasterAreaAdminDto,
   type MasterBranchAdminDto,
   type MasterStoreAdminDto,
+  type StoreSyncRunDetailDto,
   type ModuleRoleDto,
   type ProvisioningEventDto,
   type SpartaLaunchableModuleId,
@@ -253,6 +254,87 @@ function handleStoreBrands(
   return fail(404, "MASTER_NOT_FOUND", `Brand ${code} tidak ditemukan.`)
 }
 
+// Riwayat sync Sheet tiruan. Sync manual langsung selesai tanpa mengubah toko.
+const storeSyncRuns: StoreSyncRunDetailDto[] = [
+  {
+    id: "mock-run-1",
+    trigger: "NIGHTLY",
+    status: "SUCCESS",
+    startedAt: now(),
+    finishedAt: now(),
+    sheetRowCount: 3,
+    addedCount: 0,
+    updatedCount: 1,
+    reactivatedCount: 0,
+    unchangedCount: 2,
+    notInSheetCount: 1,
+    issueCount: 1,
+    errorMessage: null,
+    issues: [
+      {
+        line: 5,
+        code: "CONTOH1",
+        reason:
+          'Cabang "CONTOH CABANG" tidak dikenal, toko tidak ditambahkan. Tambahkan alias cabang di tab Cabang.',
+      },
+    ],
+    notInSheet: [
+      {
+        code: "OC53",
+        name: "CONTOH TRIRENGGO",
+        branchCode: "BDG",
+        source: "MANUAL",
+      },
+    ],
+    changes: [
+      {
+        code: "C218",
+        field: "name",
+        before: "CONTOH DUREN JAYA",
+        after: "CONTOH DUREN JAYA PERMAI",
+      },
+    ],
+  },
+]
+
+function handleStoreSync(method: string, id: string | undefined): MockResult {
+  const summary = (run: StoreSyncRunDetailDto) => {
+    const copy: Partial<StoreSyncRunDetailDto> = { ...run }
+    delete copy.issues
+    delete copy.notInSheet
+    delete copy.changes
+    return copy
+  }
+  if (method === "GET" && !id) {
+    return ok({
+      configured: true,
+      scheduleEnabled: false,
+      runs: storeSyncRuns.map(summary),
+    })
+  }
+  if (method === "GET" && id) {
+    const run = storeSyncRuns.find((item) => item.id === id)
+    return run
+      ? ok(run)
+      : fail(404, "MASTER_NOT_FOUND", "Riwayat sync tidak ditemukan.")
+  }
+  if (method === "POST" && !id) {
+    const run: StoreSyncRunDetailDto = {
+      ...storeSyncRuns[0],
+      id: `mock-run-${storeSyncRuns.length + 1}`,
+      trigger: "MANUAL",
+      startedAt: now(),
+      finishedAt: now(),
+      updatedCount: 0,
+      unchangedCount: 3,
+      changes: [],
+    }
+    storeSyncRuns.unshift(run)
+    return ok(summary(run), 202)
+  }
+  return fail(404, "NOT_FOUND", "Endpoint tiruan tidak tersedia.")
+}
+
 function handleStores(
   method: string,
   code: string | undefined,
@@ -363,6 +445,7 @@ function handleMaster(
 
   if (resource === "stores") return handleStores(method, code, body, search)
   if (resource === "store-brands") return handleStoreBrands(method, code, body)
+  if (resource === "store-sync") return handleStoreSync(method, code)
 
   if (resource === "branches") {
     if (method === "GET" && !code) return ok(branches)

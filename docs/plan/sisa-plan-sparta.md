@@ -20,7 +20,7 @@ Langkah deploy rinci: [deploy-checklist.md](deploy-checklist.md).
 | 1 | Modul menyimpan `spartaUserId` | Selesai di CarbonTrack dan Energy |
 | 2 | Master Cabang + Area + alias, halaman Data Master, mode dev tiruan | Selesai di portal. Modul belum mulai Fase 2 |
 | 2B | Manajemen user terpusat (provisioning) | Portal selesai (backend + UI). Modul: commit selesai, deploy belum |
-| 3 | Master Toko, sync Google Sheet pindah ke portal | Portal: tabel, API, halaman selesai di lokal. Sumber Sheet dan modul belum |
+| 3 | Master Toko, sync Google Sheet pindah ke portal | Portal: tabel, API, halaman, dan sync Sheet malam selesai di working tree (belum dicoba dengan Sheet sungguhan). Modul belum |
 | 4 | Master Fasilitas (bandingkan CarbonTrack dan SIAGA) | Belum |
 
 ## Langkah berikutnya: Fase 2B
@@ -66,6 +66,9 @@ Langkah deploy rinci: [deploy-checklist.md](deploy-checklist.md).
 - [x] (2026-11-20, di working tree) Aturan brand toko per modul: tabel `StoreBrand` (migrasi `20261120030225_add_store_brand_modules`, awal ALFAMART semua modul, LAWSON hanya Maintenance), kartu "Akses modul per brand" di tab Toko, `GET /v1/master/stores` wajib `moduleId`. Toko yang ditutup aksesnya dikirim `isActive:false` di sync bertahap.
 - [ ] **Cek sebelum deploy:** zona waktu DB produksi. Laragon lokal `Asia/Bangkok` (UTC+7) membuat `now()` di SQL mentah tersimpan 7 jam ke depan (sudah terjadi di impor toko lokal, sudah dibetulkan). Prisma menulis UTC, tapi default `CURRENT_TIMESTAMP` di migrasi ikut zona waktu server. Kalau produksi bukan UTC, `updatedSince` modul bisa melewatkan data.
 - [ ] Ke depan: API key per modul, agar portal mengenali pemanggil tanpa parameter `moduleId`.
+- [x] (2026-12-02, working tree, belum migrasi) **Sync Google Sheet ke portal.** Pembaca Sheet dipindah dari CarbonTrack (`apps/api/src/modules/master/store-sheet.ts`, scope readonly). Keputusan user 2026-12-02: (1) Sheet selalu menang untuk nama, cabang, F/R, koordinat; sel koordinat/F-R kosong tidak menghapus nilai portal. (2) Toko aktif yang tidak ada di Sheet hanya DILAPORKAN, tidak dinonaktifkan (sekitar 1.567 toko asal Maintenance/Energy/Building/Lawson). (3) Kredensial = yang dipakai CarbonTrack, diisi sebagai env `GOOGLE_STORE_*`. (4) Jadwal tiap malam 01.00 WIB, maks 3 percobaan per malam berjarak 1 jam, `SPARTA_STORE_SHEET_SYNC_ENABLED=true` di satu instance. Cabang Sheet dipetakan lewat kode aktif, alias, nama cabang aktif, lalu kode nonaktif; toko baru dengan cabang tak dikenal tidak ditambahkan dan masuk daftar bermasalah. Batal bila Sheet berisi kurang dari 50% toko aktif. Kunci advisory Postgres mencegah dua sync menulis bersamaan. `updatedAt` hanya berubah untuk toko yang benar-benar berubah, jadi sync modul tidak menerima ulang 21 ribu toko tiap malam. Riwayat di tabel `StoreSyncRun` (migrasi `20261202090000_add_store_sync_run`). API: `GET/POST /v1/admin/master/store-sync`, `GET /v1/admin/master/store-sync/:id`. UI: baris "Sync Google Sheet" di tab Toko + dialog Rincian (perubahan, tidak ada di Sheet, bermasalah, unduh CSV). Langkah deploy: [deploy-checklist.md](deploy-checklist.md) 3.6.
+- [ ] Toko baru dari Sheet masuk tanpa `brand` (Sheet tidak punya kolom brand), jadi dikirim ke semua modul. Aman selama Sheet hanya berisi toko Alfamart; perlu dicek bila Sheet juga memuat Lawson.
+- [ ] Belum dicoba dengan Sheet sungguhan (kredensial belum diisi di lokal). Uji pertama: tombol Sinkronkan sekarang di lokal, lalu periksa Rincian.
 - [x] (2026-11-20, lokal) Toko Energy (476) dan Building (111) sudah ditambahkan. Google Sheet tetap rencana sumber resmi.
 - [x] (2026-11-20, lokal) Konversi kode Alfamart: skrip `apps/api/src/scripts/convert-branch-codes.ts` (dry-run bawaan, `--apply`, `--stores-by-subarea`, menolak DB non-lokal tanpa `--allow-remote`) + data `apps/api/prisma/data/alfamart-branch-codes.json` (36 kode dari building.alamat_cabang dan grk.store_kwh_monthly, plus HEAD). Hasil lokal: 36 cabang Alfamart + HEAD, cabang lama nonaktif dan jadi alias, 5.563 toko dipindah sesuai sub-area. `/sync` sekarang mendahulukan kode aktif, lalu alias, lalu kode nonaktif (diuji: CIKOKOL -> KZ01, CILEUNGSI_2 -> JZ01). Alias boleh sama dengan kode cabang nonaktif.
 - [x] (2026-11-20, lokal) Toko tambahan: 476 dari Energy, 111 dari Building (total 23.117). 2 toko Building tidak masuk (cabang SIDOARJO BPN SMD).
@@ -105,6 +108,7 @@ Langkah deploy rinci: [deploy-checklist.md](deploy-checklist.md).
 - `20261119100100_add_master_admin_role`
 - `20261119110000_add_module_roles_and_provisioning` (termasuk isi katalog role)
 - `20261123100000_carbontrack_module_roles` (katalog role CarbonTrack; mengubah akses CarbonTrack `USER` menjadi `ADMIN`)
+- `20261202090000_add_store_sync_run` (tabel riwayat sync Sheet toko; hanya menambah)
 
 ## Temuan testing lokal (2026-11-20, Laragon)
 
@@ -127,7 +131,24 @@ Langkah deploy rinci: [deploy-checklist.md](deploy-checklist.md).
 - [ ] Setelah deploy web: cek header HSTS muncul di https://sparta-alfamart.web.id, dan pastikan tidak ada modul yang memuat portal di dalam iframe (X-Frame-Options DENY akan memblokirnya).
 - [ ] `SPARTA_INTERNAL_API_KEY` punya nilai bawaan di `apps/api/src/config/env.ts`. Hapus nilai bawaan setelah semua server dipastikan mengisi env ini.
 - [ ] `changeEmailAndBroadcast` menulis langsung ke DB Building, Energy, dan Maintenance (lihat Fase 2B).
-- [ ] `/sync` menambah `branchName` kiriman modul ke `validBranchNames` user yang sudah ada. Untuk akun `BRANCH_DEFAULT`, setiap nama di daftar itu diterima sebagai password. CarbonTrack yang menambah pengguna tanpa cabang selalu mengirim `HEAD OFFICE`, jadi akun portal yang sudah ada bisa mendapat password tambahan "HEAD OFFICE". Sejak 2026-11-23 cabang boleh kosong untuk user yang sudah ada (laporan ganti role), tetapi penambahan dari kiriman yang mengisi cabang belum dibatasi. Usulan: jangan tambah `validBranchNames` dari `/sync` untuk user yang sudah ada, atau abaikan `HEAD OFFICE`. Perlu keputusan user.
+- [x] (2026-11-23, working tree) `/sync` tidak lagi menambah `branchName` kiriman modul ke `validBranchNames` user yang sudah ada (keputusan user: opsi pertama). Sebelumnya setiap nama cabang dari modul menjadi password tambahan untuk akun `BRANCH_DEFAULT`, mis. "HEAD OFFICE" dari tambah pengguna CarbonTrack.
+- [ ] **Data produksi:** entri "HEAD OFFICE" yang mungkin sudah tertambah lewat `/sync` lama belum dibersihkan. Jangan hapus massal: `seed-users.ts:117` sengaja menambah HEAD OFFICE untuk sebagian user. Audit dulu (query baca saja di bawah), lalu user memutuskan per akun.
+  ```sql
+  SELECT u.email, b."name" AS "branchName", u."validBranchNames", u."passwordState"
+  FROM "User" u
+  JOIN "Branch" b ON b."id" = u."branchId"
+  WHERE u."passwordState" = 'BRANCH_DEFAULT'
+    -- login membandingkan upper(trim(...)), jadi variasi huruf/spasi ikut dicek
+    AND EXISTS (
+      SELECT 1 FROM unnest(u."validBranchNames") AS v(name)
+      WHERE upper(trim(v.name)) = 'HEAD OFFICE'
+    )
+    AND upper(trim(b."name")) <> 'HEAD OFFICE'
+    AND EXISTS (
+      SELECT 1 FROM "UserModuleAccess" a
+      WHERE a."userId" = u."id" AND a."moduleId" = 'CARBONTRACK'
+    );
+  ```
 - [ ] `/sync` belum memvalidasi `role` terhadap katalog `ModuleRole`. Ditambahkan setelah CarbonTrack versi baru (yang tidak lagi mengirim `USER`) dideploy.
 - [x] (2026-11-20) Dependensi npm `cn` dihapus. Ternyata dipakai keliru oleh `ui/pagination.tsx` hasil CLI shadcn; import diganti ke `@/lib/utils`.
 
