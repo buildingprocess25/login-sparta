@@ -92,10 +92,18 @@ function matchesQuery(branch: MasterBranch, query: string) {
   ].some((value) => value.toUpperCase().includes(needle))
 }
 
+/**
+ * Kode tidak baku yang masih perlu dirapikan. Cabang lama yang sudah
+ * dinonaktifkan dan dijadikan alias (konversi kode Alfamart) tidak dihitung.
+ */
+function needsCleanup(branch: MasterBranch) {
+  return branch.isActive && isNonStandardCode(branch)
+}
+
 function matchesFilter(branch: MasterBranch, filter: BranchFilter) {
   if (filter === "active") return branch.isActive
   if (filter === "inactive") return !branch.isActive
-  if (filter === "nonstandard") return isNonStandardCode(branch)
+  if (filter === "nonstandard") return needsCleanup(branch)
   return true
 }
 
@@ -121,7 +129,9 @@ export function DataMasterPage({ session, onLogout }: DataMasterPageProps) {
   const [isRefreshing, setIsRefreshing] = React.useState(false)
   const [tab, setTab] = React.useState("branches")
   const [query, setQuery] = React.useState("")
-  const [filter, setFilter] = React.useState<BranchFilter>("all")
+  // Bawaan: hanya cabang aktif. Cabang lama hasil konversi tetap ada (nonaktif,
+  // jadi alias) dan bisa dilihat lewat saringan Nonaktif atau Semua status.
+  const [filter, setFilter] = React.useState<BranchFilter>("active")
   const [branchPage, setBranchPage] = React.useState(1)
   const [areaPage, setAreaPage] = React.useState(1)
   const [branchDialog, setBranchDialog] = React.useState<{
@@ -219,7 +229,7 @@ export function DataMasterPage({ session, onLogout }: DataMasterPageProps) {
   )
 
   const activeBranchCount = branches.filter((b) => b.isActive).length
-  const nonStandardCount = branches.filter(isNonStandardCode).length
+  const nonStandardCount = branches.filter(needsCleanup).length
   const activeAreaCount = areas.filter((a) => a.isActive).length
 
   const exportBranches = () =>
@@ -476,7 +486,7 @@ export function DataMasterPage({ session, onLogout }: DataMasterPageProps) {
                                       <span className="font-medium">
                                         {branch.code}
                                       </span>
-                                      {isNonStandardCode(branch) ? (
+                                      {needsCleanup(branch) ? (
                                         <Badge variant="destructive">
                                           Kode tidak baku
                                         </Badge>
