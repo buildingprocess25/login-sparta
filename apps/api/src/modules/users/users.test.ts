@@ -303,6 +303,31 @@ describe("SPARTA admin users routes", () => {
     )
   })
 
+  it("rejects a new user whose email is already registered with 409", async () => {
+    const agent = await login()
+    const payload = {
+      email: "andi.halim@sparta.local",
+      fullName: "Andi Halim",
+      employeeId: "EMP001",
+      branchCode: "JKT-PST",
+      branchName: "Jakarta Pusat",
+      modules: [{ moduleId: "building", role: "USER" }],
+    }
+    await agent.post("/v1/admin/users").send(payload).expect(201)
+
+    const response = await agent
+      .post("/v1/admin/users")
+      .send({
+        ...payload,
+        email: "ANDI.HALIM@sparta.local",
+        employeeId: "EMP777",
+      })
+      .expect(409)
+
+    expect(response.body.error.code).toBe("USER_EMAIL_TAKEN")
+    expect(usersRepository.createInputs).toHaveLength(1)
+  })
+
   it("deactivates a user", async () => {
     const agent = await login()
     const user = await usersRepository.createUser(

@@ -56,6 +56,13 @@ export class UsersService {
     for (const module of input.modules) {
       await this.assertRoleAllowed(module.moduleId, module.role)
     }
+    if (await this.repository.findUserByEmail(input.email)) {
+      throw new AuthError(
+        `Email ${input.email} sudah terdaftar. Cari user itu di daftar, lalu ubah data atau aksesnya.`,
+        409,
+        "USER_EMAIL_TAKEN"
+      )
+    }
 
     const user = await this.repository.createUser(input, actorUserId)
     for (const module of input.modules) {

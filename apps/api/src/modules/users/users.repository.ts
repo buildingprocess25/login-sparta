@@ -1,13 +1,43 @@
-import { PasswordState, UserRole, UserStatus } from "@prisma/client"
-import type { Prisma, PrismaClient } from "@prisma/client"
+import { PasswordState, Prisma, UserRole, UserStatus } from "@prisma/client"
+import type { PrismaClient } from "@prisma/client"
 import type { SpartaLaunchableModuleId } from "@sparta/shared"
 
 import { prisma } from "../../db/prisma"
+import { AuthError } from "../auth/auth.service"
 import { normalizeBranchAlias } from "../master/branch-alias"
 import {
   publicModuleIdByPrismaId,
   toPrismaModuleId,
 } from "../modules/modules.repository"
+
+/**
+ * Email atau NIK yang sudah dipakai user lain: tanpa ini Prisma melempar
+ * P2002 dan API membalas 500 "Request SPARTA API gagal." (dilaporkan user
+ * 2026-12-02 saat menambah user dengan email yang sudah terdaftar).
+ */
+function rethrowUniqueViolation(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  ) {
+    const target = String(error.meta?.target ?? "")
+    if (target.includes("employeeId")) {
+      throw new AuthError(
+        "NIK ini sudah dipakai user lain.",
+        409,
+        "USER_EMPLOYEE_ID_TAKEN"
+      )
+    }
+    if (target.includes("email")) {
+      throw new AuthError(
+        "Email ini sudah dipakai user lain.",
+        409,
+        "USER_EMAIL_TAKEN"
+      )
+    }
+  }
+  throw error
+}
 
 export type UserListRecord = {
   id: string
@@ -197,33 +227,35 @@ export class PrismaUsersRepository implements UsersRepository {
   async createUser(input: CreateUserInput, actorUserId: string | null) {
     const branch = await this.resolveBranch(input.branchCode, input.branchName)
 
-    const user = await this.client.user.create({
-      data: {
-        email: input.email,
-        employeeId: input.employeeId,
-        fullName: input.fullName,
-        branchId: branch.id,
-        validBranchNames: input.validBranchNames || [],
-        role: UserRole[input.role],
-        passwordHash: input.initialPasswordHash ?? null,
-        passwordState: input.initialPasswordHash
-          ? PasswordState.RESET_REQUIRED
-          : PasswordState.BRANCH_DEFAULT,
-        status: UserStatus.ACTIVE,
-        accesses: {
-          create: input.modules.map((mod) => ({
-            moduleId: toPrismaModuleId(mod.moduleId),
-            role: mod.role,
-            isActive: true,
-            grantedByUserId: actorUserId,
-          })),
+    const user = await this.client.user
+      .create({
+        data: {
+          email: input.email,
+          employeeId: input.employeeId,
+          fullName: input.fullName,
+          branchId: branch.id,
+          validBranchNames: input.validBranchNames || [],
+          role: UserRole[input.role],
+          passwordHash: input.initialPasswordHash ?? null,
+          passwordState: input.initialPasswordHash
+            ? PasswordState.RESET_REQUIRED
+            : PasswordState.BRANCH_DEFAULT,
+          status: UserStatus.ACTIVE,
+          accesses: {
+            create: input.modules.map((mod) => ({
+              moduleId: toPrismaModuleId(mod.moduleId),
+              role: mod.role,
+              isActive: true,
+              grantedByUserId: actorUserId,
+            })),
+          },
         },
-      },
-      include: {
-        branch: true,
-        accesses: { include: { module: true } },
-      },
-    })
+        include: {
+          branch: true,
+          accesses: { include: { module: true } },
+        },
+      })
+      .catch(rethrowUniqueViolation)
 
     await this.createAuditEvent({
       action: "USER_CREATED",
@@ -260,10 +292,12 @@ export class PrismaUsersRepository implements UsersRepository {
       data.branch = { connect: { id: branch.id } }
     }
 
-    await this.client.user.update({
-      where: { id: userId },
-      data,
-    })
+    await this.client.user
+      .update({
+        where: { id: userId },
+        data,
+      })
+      .catch(rethrowUniqueViolation)
 
     await this.createAuditEvent({
       action: "USER_UPDATED",

@@ -191,12 +191,13 @@ export class PrismaMasterAdminRepository implements MasterAdminRepository {
     await this.client.area.update({ where: { code }, data: patch })
   }
 
-  // Alias ditulis lewat cabangnya agar Branch.updatedAt ikut berubah: modul
-  // yang sync dengan `updatedSince` perlu menerima ulang daftar aliasnya.
+  // Modul yang sync dengan `updatedSince` perlu menerima ulang daftar alias,
+  // jadi Branch.updatedAt diisi eksplisit: Prisma tidak memperbarui
+  // @updatedAt bila yang ditulis hanya relasi (terbukti di produksi 2026-12-02).
   async createAlias(branchCode: string, alias: string, source: string) {
     await this.client.branch.update({
       where: { code: branchCode },
-      data: { aliases: { create: { alias, source } } },
+      data: { updatedAt: new Date(), aliases: { create: { alias, source } } },
     })
   }
 
@@ -208,7 +209,7 @@ export class PrismaMasterAdminRepository implements MasterAdminRepository {
     if (!alias) return
     await this.client.branch.update({
       where: { id: alias.branchId },
-      data: { aliases: { delete: { id: aliasId } } },
+      data: { updatedAt: new Date(), aliases: { delete: { id: aliasId } } },
     })
   }
 
