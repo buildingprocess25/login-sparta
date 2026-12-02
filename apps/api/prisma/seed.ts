@@ -101,7 +101,8 @@ const legacySeedEmails = [
 ]
 
 // Sama dengan isi migrasi 20261119110000, 20261120090310, 20261123100000,
-// 20261130100000 (Building) dan 20261130100200 (Vendor Partnership).
+// 20261130100000 (Building), 20261130100200 (Vendor Partnership) dan
+// 20261202100000 (SIAGA).
 // Migrasi hanya mengisi katalog untuk modul yang sudah ada di AppModule, jadi
 // di database baru (modul dibuat seed setelah migrasi) katalog kosong. Seed
 // mengisinya ulang tanpa mengubah baris yang sudah ada. Elemen keempat = role
@@ -222,6 +223,14 @@ const moduleRoleSeeds: Array<[SpartaModuleId, string, string, boolean?]> = [
   [SpartaModuleId.VENDOR_PARTNERSHIP, "VENDOR", "Admin Vendor"],
   [SpartaModuleId.VENDOR_PARTNERSHIP, "PIC", "PIC Lapangan"],
   [SpartaModuleId.VENDOR_PARTNERSHIP, "ADMIN_HO", "Admin HO", true],
+  [SpartaModuleId.SIAGA, "BMS", "BMS"],
+  [SpartaModuleId.SIAGA, "BMC", "BMC"],
+  [SpartaModuleId.SIAGA, "BES", "BES"],
+  [SpartaModuleId.SIAGA, "BEC", "BEC"],
+  [SpartaModuleId.SIAGA, "BBS", "BBS"],
+  [SpartaModuleId.SIAGA, "BBC", "BBC"],
+  [SpartaModuleId.SIAGA, "BM", "BnM Manager"],
+  [SpartaModuleId.SIAGA, "ADMIN", "Admin HO", true],
 ]
 
 async function seedModuleRoles() {

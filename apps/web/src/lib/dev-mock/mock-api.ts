@@ -571,8 +571,8 @@ function handleMaster(
 }
 
 // Katalog role sama dengan isi migrasi 20261119110000, 20261123100000,
-// 20261130100000 (Building) dan 20261130100200 (Vendor Partnership).
-// SIAGA sengaja kosong: backend menerima role apa pun untuk modul itu.
+// 20261130100000 (Building), 20261130100200 (Vendor Partnership) dan
+// 20261202100000 (SIAGA).
 const moduleRoles: ModuleRoleDto[] = [
   { moduleId: "building", code: "BRANCH BUILDING SUPPORT", label: "Branch Building Support" },
   { moduleId: "building", code: "BRANCH BUILDING SUPPORT DOKUMENTASI", label: "Branch Building Support Dokumentasi" },
@@ -617,6 +617,14 @@ const moduleRoles: ModuleRoleDto[] = [
   { moduleId: "vendor-partnership", code: "VENDOR", label: "Admin Vendor" },
   { moduleId: "vendor-partnership", code: "PIC", label: "PIC Lapangan" },
   { moduleId: "vendor-partnership", code: "ADMIN_HO", label: "Admin HO" },
+  { moduleId: "siaga", code: "BMS", label: "BMS" },
+  { moduleId: "siaga", code: "BMC", label: "BMC" },
+  { moduleId: "siaga", code: "BES", label: "BES" },
+  { moduleId: "siaga", code: "BEC", label: "BEC" },
+  { moduleId: "siaga", code: "BBS", label: "BBS" },
+  { moduleId: "siaga", code: "BBC", label: "BBC" },
+  { moduleId: "siaga", code: "BM", label: "BnM Manager" },
+  { moduleId: "siaga", code: "ADMIN", label: "Admin HO" },
 ]
 
 // Data tiruan, bukan karyawan sungguhan.
