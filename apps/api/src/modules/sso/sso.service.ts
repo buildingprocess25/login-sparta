@@ -1,5 +1,6 @@
 import {
   SPARTA_SSO_CONTRACT_VERSION,
+  withOpenModules,
   type SpartaSsoUserPayload,
 } from "@sparta/shared"
 
@@ -19,7 +20,7 @@ function toSsoUserPayload(user: SsoUserRecord): SpartaSsoUserPayload {
     fullName: user.fullName,
     branch: user.branchName,
     branchCode: user.branchCode,
-    access: user.access,
+    access: withOpenModules(user.access),
   }
 }
 

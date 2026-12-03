@@ -23,7 +23,6 @@ if (env.SPARTA_PROVISIONING_WORKER_ENABLED === "true") {
       siaga: env.SPARTA_PROVISIONING_SECRET_SIAGA,
       carbontrack: env.SPARTA_PROVISIONING_SECRET_CARBONTRACK,
       "vendor-partnership": env.SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP,
-      "suara-cabang": env.SPARTA_PROVISIONING_SECRET_SUARA_CABANG,
     },
   })
   worker.start()

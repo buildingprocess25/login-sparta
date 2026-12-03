@@ -13,10 +13,27 @@ export const SPARTA_MODULE_IDS = [
   "engineering",
 ] as const
 
+/**
+ * Modul terbuka: boleh dibuka semua user portal yang aktif tanpa baris
+ * UserModuleAccess dan tanpa role modul. Role/izin di dalam modul dikelola
+ * modul itu sendiri.
+ */
+export const SPARTA_OPEN_MODULE_IDS = ["suara-cabang"] as const
+
 export type SpartaLaunchableModuleId =
   (typeof SPARTA_LAUNCHABLE_MODULE_IDS)[number]
 
 export type SpartaModuleId = (typeof SPARTA_MODULE_IDS)[number]
+
+/** Akses user ditambah modul terbuka (tanpa duplikat). */
+export function withOpenModules(
+  access: readonly SpartaLaunchableModuleId[]
+): SpartaLaunchableModuleId[] {
+  return [
+    ...access,
+    ...SPARTA_OPEN_MODULE_IDS.filter((moduleId) => !access.includes(moduleId)),
+  ]
+}
 
 /** Role portal. Role di dalam tiap modul tetap dikelola modul masing-masing. */
 export const SPARTA_PORTAL_ROLES = [

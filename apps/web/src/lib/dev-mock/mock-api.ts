@@ -627,10 +627,6 @@ const moduleRoles: ModuleRoleDto[] = [
   { moduleId: "vendor-partnership", code: "VENDOR", label: "Admin Vendor" },
   { moduleId: "vendor-partnership", code: "PIC", label: "PIC Lapangan" },
   { moduleId: "vendor-partnership", code: "ADMIN_HO", label: "Admin HO" },
-  { moduleId: "suara-cabang", code: "CABANG", label: "Cabang" },
-  { moduleId: "suara-cabang", code: "SM", label: "Store Manager" },
-  { moduleId: "suara-cabang", code: "GM", label: "General Manager" },
-  { moduleId: "suara-cabang", code: "HO_ADMIN", label: "Admin Head Office" },
 ]
 
 // Data tiruan, bukan karyawan sungguhan.

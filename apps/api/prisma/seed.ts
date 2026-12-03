@@ -82,7 +82,7 @@ const moduleSeeds = [
     description:
       "Kirim masukan, kritik, dan ide dari cabang ke SM/GM, lalu pantau tindak lanjutnya.",
     // Env callback opsional; kosong = URL produksi (sama dengan migrasi
-    // 20261203100100).
+    // 20261203100100). Modul terbuka: tanpa role dan tanpa UserModuleAccess.
     callbackUrl:
       env.SPARTA_SUARA_CABANG_CALLBACK_URL ??
       "https://suara.sparta-alfamart.web.id/api/auth/sso/callback",
@@ -236,10 +236,6 @@ const moduleRoleSeeds: Array<[SpartaModuleId, string, string, boolean?]> = [
   [SpartaModuleId.VENDOR_PARTNERSHIP, "VENDOR", "Admin Vendor"],
   [SpartaModuleId.VENDOR_PARTNERSHIP, "PIC", "PIC Lapangan"],
   [SpartaModuleId.VENDOR_PARTNERSHIP, "ADMIN_HO", "Admin HO", true],
-  [SpartaModuleId.SUARA_CABANG, "CABANG", "Cabang"],
-  [SpartaModuleId.SUARA_CABANG, "SM", "Store Manager"],
-  [SpartaModuleId.SUARA_CABANG, "GM", "General Manager"],
-  [SpartaModuleId.SUARA_CABANG, "HO_ADMIN", "Admin Head Office", true],
 ]
 
 async function seedModuleRoles() {

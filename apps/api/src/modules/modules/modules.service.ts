@@ -1,4 +1,8 @@
-import type { SpartaLaunchableModuleId, SpartaModuleDto } from "@sparta/shared"
+import {
+  withOpenModules,
+  type SpartaLaunchableModuleId,
+  type SpartaModuleDto,
+} from "@sparta/shared"
 
 import type { AppEnv } from "../../config/env"
 import {
@@ -28,7 +32,9 @@ function toModuleDto(
     colorHex: module.colorHex,
     hasAccess:
       module.isActive &&
-      user.access.includes(module.id as SpartaLaunchableModuleId),
+      withOpenModules(user.access).includes(
+        module.id as SpartaLaunchableModuleId
+      ),
   }
 }
 
@@ -64,7 +70,11 @@ export class ModulesService {
     const modules = await this.repository.listModules()
     const module = modules.find((record) => record.id === moduleId)
 
-    if (!module || !module.isActive || !user.access.includes(moduleId)) {
+    if (
+      !module ||
+      !module.isActive ||
+      !withOpenModules(user.access).includes(moduleId)
+    ) {
       throw new AuthError(
         "Anda tidak memiliki akses ke modul SPARTA ini.",
         403,

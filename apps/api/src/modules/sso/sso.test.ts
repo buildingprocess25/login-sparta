@@ -131,7 +131,7 @@ describe("SPARTA SSO exchange routes", () => {
       fullName: "Andi Halim",
       branch: "Jakarta Pusat",
       branchCode: "JKP",
-      access: ["building", "maintenance", "siaga"],
+      access: ["building", "maintenance", "siaga", "suara-cabang"],
     })
     expect(repository.launches.get(launch.id)?.consumedAt).toBeInstanceOf(Date)
   })
@@ -168,7 +168,7 @@ describe("SPARTA SSO exchange routes", () => {
       fullName: "Andi Halim",
       branch: "Jakarta Pusat",
       branchCode: "JKP",
-      access: ["building", "maintenance", "siaga"],
+      access: ["building", "maintenance", "siaga", "suara-cabang"],
     })
     expect(repository.launches.get(launch.id)?.consumedAt).toBeInstanceOf(Date)
   })

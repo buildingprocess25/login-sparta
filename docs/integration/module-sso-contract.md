@@ -144,7 +144,7 @@ Saat admin portal memberi/mencabut akses, mengganti identitas, atau menonaktifka
 ### Yang disiapkan modul
 
 1. Endpoint `POST` (mis. `/api/sparta/provisioning`). Admin portal mengisi URL-nya ke `AppModule.provisioningUrl`. Selama kosong, event untuk modul itu dicatat `SKIPPED` dan tidak dikirim.
-2. Secret HMAC minimal 32 karakter, sama di kedua sisi. Di portal: `SPARTA_PROVISIONING_SECRET_<MODUL>` (BUILDING, MAINTENANCE, ENERGY, SIAGA, CARBONTRACK, VENDOR_PARTNERSHIP, SUARA_CABANG). Nama env memakai nama enum dengan garis bawah, jadi modul `vendor-partnership` memakai `SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP`, dan `suara-cabang` memakai `SPARTA_PROVISIONING_SECRET_SUARA_CABANG`.
+2. Secret HMAC minimal 32 karakter, sama di kedua sisi. Di portal: `SPARTA_PROVISIONING_SECRET_<MODUL>` (BUILDING, MAINTENANCE, ENERGY, SIAGA, CARBONTRACK, VENDOR_PARTNERSHIP). Nama env memakai nama enum dengan garis bawah, jadi modul `vendor-partnership` memakai `SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP`.
 3. Role yang dipakai modul terdaftar di katalog `ModuleRole`. Admin hanya bisa memberi role dari katalog itu (katalog kosong = semua role diterima).
 
 ### Request
@@ -247,21 +247,13 @@ UI portal memakai role urutan 1 sebagai pilihan bawaan, jadi bawaan Vendor Partn
 - `VENDOR` dan `PIC` tidak dibuat dari portal karena akun keduanya butuh kode rekanan. VP membalas `200` dengan `{ "result": "ignored" }` untuk event itu.
 - PIC baru dibuat di VP, lalu VP melaporkannya ke portal lewat `/v1/admin/users/sync` (`moduleId: "vendor-partnership"`, `role: "PIC"`, email wajib). Password awal mengikuti bawaan portal: nama cabang (`BRANCH_DEFAULT`), kecuali VP mengirim `initialPassword` atau portal mengisi `SPARTA_SYNC_DEFAULT_PASSWORD`.
 
-### Role Suara Cabang
+### Suara Cabang (modul terbuka)
 
-SPARTA Suara Cabang (`moduleId` `suara-cabang`, enum `SUARA_CABANG`, repo `sparta-suara`) adalah form masukan, kritik, dan ide dari cabang ke SM/GM beserta pemantauan tindak lanjutnya. Callback SSO produksi `https://suara.sparta-alfamart.web.id/api/auth/sso/callback`, provisioning `https://suara.sparta-alfamart.web.id/api/sparta/provisioning`. Untuk uji lokal isi `SPARTA_SUARA_CABANG_CALLBACK_URL` (mis. `http://localhost:3010/api/auth/sso/callback`); env ini opsional, dan saat kosong launch memakai `AppModule.callbackUrl` dari database. Katalog role diisi migrasi `20261203100200`:
+SPARTA Suara Cabang (`moduleId` `suara-cabang`, enum `SUARA_CABANG`, repo `sparta-suara`) adalah form masukan, kritik, dan ide dari cabang ke SM/GM beserta pemantauan tindak lanjutnya. Callback SSO produksi `https://suara.sparta-alfamart.web.id/api/auth/sso/callback`. Untuk uji lokal isi `SPARTA_SUARA_CABANG_CALLBACK_URL` (mis. `http://localhost:3010/api/auth/sso/callback`); env ini opsional, dan saat kosong launch memakai `AppModule.callbackUrl` dari database.
 
-| Urutan | Kode | Label | Admin modul |
-| --- | --- | --- | --- |
-| 1 | `CABANG` | Cabang | |
-| 2 | `SM` | Store Manager | |
-| 3 | `GM` | General Manager | |
-| 4 | `HO_ADMIN` | Admin Head Office | ya |
-
-UI portal memakai role urutan 1 sebagai pilihan bawaan, jadi bawaan Suara Cabang adalah Cabang. Admin Head Office sengaja di urutan terakhir.
-
-- Modul memetakan `access.role` persis ke empat kode di atas dan membalas `422` untuk kode lain.
-- SM/GM dikenali modul lewat kecocokan email akun SPARTA dengan email manajer departemen (mis. `@sat.co.id`). Jangan menormalisasi atau mengubah email itu.
+- **Terbuka untuk semua user portal yang aktif.** Tidak butuh baris `UserModuleAccess` dan tidak punya katalog `ModuleRole`. Daftar modul terbuka ada di `SPARTA_OPEN_MODULE_IDS` (`apps/shared/src/sparta.ts`); launch dan `access[]` pada `/v1/sso/exchange` otomatis menyertakannya.
+- **Tidak ada provisioning.** Portal tidak mengirim event `access.granted` dan sejenisnya, jadi modul tidak perlu secret HMAC atau endpoint provisioning. Modul membuat akun lokal dari SSO saat user pertama masuk.
+- Peran di dalam modul (mis. SM/GM) ditentukan modul sendiri. SM/GM dikenali lewat kecocokan email akun SPARTA dengan email manajer departemen (mis. `@sat.co.id`); jangan menormalisasi atau mengubah email itu.
 
 Contoh verifikasi (Node):
 

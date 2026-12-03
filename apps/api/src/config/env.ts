@@ -104,7 +104,6 @@ const envSchema = z.object({
   SPARTA_PROVISIONING_SECRET_SIAGA: provisioningSecret,
   SPARTA_PROVISIONING_SECRET_CARBONTRACK: provisioningSecret,
   SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP: provisioningSecret,
-  SPARTA_PROVISIONING_SECRET_SUARA_CABANG: provisioningSecret,
   // Kunci privat RSA (PEM) untuk membuka password tersegel dari browser.
   // Wajib sama di semua instance bila API berjalan lebih dari satu instance;
   // kosong = dibuat otomatis saat start (cukup untuk satu instance).

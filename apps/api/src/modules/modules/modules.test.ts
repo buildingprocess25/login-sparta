@@ -461,9 +461,9 @@ describe("SPARTA module routes", () => {
     expect(redirectUrl.searchParams.get("token")).toHaveLength(43)
   })
 
-  it("launches Suara Cabang to the callback from its env, else from the database", async () => {
+  it("launches Suara Cabang for any user without explicit access, using env else the database callback", async () => {
     moduleRepository.modules.set("suara-cabang", createModule("suara-cabang", 7))
-    const user = createBranchDefaultUser({ access: ["suara-cabang"] })
+    const user = createBranchDefaultUser({ access: ["building"] })
     authRepository.users.set(user.email, user)
 
     const devAgent = request.agent(
