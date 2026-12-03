@@ -35,6 +35,7 @@ const appOrder: SpartaAppId[] = [
   "siaga",
   "carbontrack",
   "vendor-partnership",
+  "suara-cabang",
   "engineering",
 ]
 
@@ -205,7 +206,7 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
           </h1>
           <p className="max-w-sm text-xs leading-5 text-panel-foreground/70 sm:text-sm sm:leading-6">
             {ssoEnabled
-              ? "Buka modul Building, Maintenance, Energy, SIAGA, Carbontrack, atau Vendor Partnership sesuai akses yang terhubung dengan akun internal Anda."
+              ? "Buka modul Building, Maintenance, Energy, SIAGA, Carbontrack, Vendor Partnership, atau Suara Cabang sesuai akses yang terhubung dengan akun internal Anda."
               : "Pilih modul SPARTA untuk menuju halaman login aplikasi terkait."}
           </p>
         </div>
