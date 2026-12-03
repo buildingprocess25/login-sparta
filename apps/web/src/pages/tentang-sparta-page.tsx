@@ -64,6 +64,12 @@ const modules = [
     logo: SPARTA_APP_LOGOS["vendor-partnership"],
   },
   {
+    name: "SPARTA Suara Cabang",
+    description:
+      "Membantu cabang menyampaikan masukan, kritik, dan ide kepada SM/GM, sekaligus memantau tindak lanjutnya hingga selesai.",
+    logo: SPARTA_APP_LOGOS["suara-cabang"],
+  },
+  {
     name: "SPARTA Engineering",
     description:
       "Membantu pelaksanaan perbaikan dan perawatan rutin peralatan teknikal dan operasional, serta pemeliharaan fisik dan kelistrikan bangunan cabang maupun Warehouse.",
