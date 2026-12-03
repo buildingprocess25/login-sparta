@@ -1,6 +1,7 @@
 import * as React from "react"
 import { ArrowUpRight, Loader2, Lock } from "lucide-react"
 import { toast } from "sonner"
+import { withOpenModules } from "@sparta/shared"
 
 import { AppShell } from "@/components/app-shell"
 import { PortalBackdrop } from "@/components/portal-backdrop"
@@ -67,6 +68,10 @@ const moduleThemeStyles = {
     "--primary": "#0e6fc6",
     "--ring": "#0e6fc6",
   },
+  "suara-cabang": {
+    "--primary": "#2b2d42",
+    "--ring": "#2b2d42",
+  },
   engineering: {
     "--primary": "#808080",
     "--ring": "#808080",
@@ -83,7 +88,7 @@ function getFallbackApps(session: SpartaSession | null) {
     ...SPARTA_APPS[appId],
     hasAccess:
       appId !== "engineering" &&
-      (session ? session.access.includes(appId) : true),
+      (session ? withOpenModules(session.access).includes(appId) : true),
   }))
 }
 
