@@ -48,7 +48,8 @@ Dokumen ini menjelaskan alur integrasi SSO antara SPARTA Login Portal dan setiap
       "fullName": "Andi Halim",
       "branch": "Jakarta Pusat",
       "branchCode": "JKP",
-      "access": ["building", "maintenance"]
+      "access": ["building", "maintenance"],
+      "portalRole": "USER"
     }
   }
 }
@@ -64,6 +65,7 @@ Dokumen ini menjelaskan alur integrasi SSO antara SPARTA Login Portal dan setiap
 | `branch` | `string` | Nama cabang utama (field v1, tetap dikirim). |
 | `branchCode` | `string` | Kode cabang utama. Belum bersih sampai Fase 2; jangan dijadikan kunci dulu. |
 | `access` | `string[]` | Modul yang boleh diakses user. |
+| `portalRole` | `"USER" \| "SYSTEM_ADMIN" \| "MASTER_ADMIN"` | Role portal. Field tambahan v2 (modul lama boleh mengabaikan). Dipakai modul untuk mengenali admin umum, mis. Suara Cabang. Role di dalam modul tetap dikelola modul. |
 
 Tipe TypeScript bersama: `SpartaSsoUserPayload` di `apps/shared/src/sparta.ts`.
 

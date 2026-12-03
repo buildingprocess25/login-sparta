@@ -21,6 +21,7 @@ function toSsoUserPayload(user: SsoUserRecord): SpartaSsoUserPayload {
     branch: user.branchName,
     branchCode: user.branchCode,
     access: withOpenModules(user.access),
+    portalRole: user.role,
   }
 }
 

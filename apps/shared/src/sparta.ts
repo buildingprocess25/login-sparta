@@ -85,6 +85,12 @@ export type SpartaSsoUserPayload = {
   /** Kode cabang utama. Belum bersih sampai Fase 2; jangan dijadikan kunci dulu. */
   branchCode: string
   access: SpartaLaunchableModuleId[]
+  /**
+   * Role portal user (USER, SYSTEM_ADMIN, MASTER_ADMIN). Field tambahan v2:
+   * modul lama boleh mengabaikannya. Modul memakainya untuk mengenali admin
+   * umum; role di dalam modul tetap dikelola modul.
+   */
+  portalRole: SpartaPortalRole
 }
 
 /**
