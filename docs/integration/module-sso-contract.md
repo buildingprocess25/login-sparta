@@ -249,6 +249,31 @@ UI portal memakai role urutan 1 sebagai pilihan bawaan, jadi bawaan Vendor Partn
 - `VENDOR` dan `PIC` tidak dibuat dari portal karena akun keduanya butuh kode rekanan. VP membalas `200` dengan `{ "result": "ignored" }` untuk event itu.
 - PIC baru dibuat di VP, lalu VP melaporkannya ke portal lewat `/v1/admin/users/sync` (`moduleId: "vendor-partnership"`, `role: "PIC"`, email wajib). Password awal mengikuti bawaan portal: nama cabang (`BRANCH_DEFAULT`), kecuali VP mengirim `initialPassword` atau portal mengisi `SPARTA_SYNC_DEFAULT_PASSWORD`.
 
+### Role SIAGA
+
+SPARTA SIAGA menerima provisioning pada `POST https://siaga.sparta-alfamart.web.id/internal/sparta/provision` (path berbeda dari modul lain). Callback SSO `https://siaga.sparta-alfamart.web.id/auth/sso/callback`. Katalog role diisi migrasi `20261202100000`:
+
+| Urutan | Kode | Label | Admin modul |
+|---|---|---|---|
+| 1 | `BMS` | BMS | |
+| 2 | `BMC` | BMC | |
+| 3 | `BES` | BES | |
+| 4 | `BEC` | BEC | |
+| 5 | `BBS` | BBS | |
+| 6 | `BBC` | BBC | |
+| 7 | `BM` | BnM Manager | |
+| 8 | `ADMIN` | Admin HO | ya |
+
+UI portal memakai role urutan 1 sebagai pilihan bawaan, jadi bawaan SIAGA adalah BMS. `ADMIN` berarti Admin HO, bukan System Administrator SIAGA. SIAGA menurunkan cakupan dari role: `ADMIN` = HO, role lain = cabang.
+
+- **Manajemen user terpusat di portal.** SIAGA tidak lagi menambah, mengubah, atau menghapus user operasional sendiri, jadi SIAGA tidak memanggil `/v1/admin/users/sync`. Hak akses per role dan akses khusus user tetap dikelola di SIAGA.
+- **`access.granted`**: membuat akun (langsung aktif, tanpa password lokal) atau mengaktifkan lagi akun lama, lalu menerapkan role dari `access.role`. Ganti role di portal ikut diterapkan dan memutus sesi lama.
+- **`user.updated`**: memperbarui email, nama, NIK (`employeeId: null` tidak menghapus NIK yang ada) dan **cabang**; role tidak diubah. Berbeda dari Building dan Energy, SIAGA ikut memindahkan cabang user. Sebelum konversi kode cabang di SIAGA, cabang portal dipetakan ke nama cabang SIAGA lewat `code` → `name` → `aliases` di `/v1/master/branches`. Cabang yang merujuk ke cabang induk yang sama (mis. BALARAJA dan CIKOKOL) tidak dianggap pindah. Cabang tanpa satu padanan di SIAGA dibalas `422 LEGACY_BRANCH_MAPPING_REQUIRED`: buat alias di portal, lalu kirim ulang.
+- **`access.revoked` / `user.deactivated`**: akun dinonaktifkan tanpa dihapus (histori laporan tetap) dan semua sesi diputus.
+- **Transisi role `USER`**: akses SIAGA yang dibuat sebelum katalog ini masih ber-role `USER`. SIAGA menerima `USER` untuk akun yang sudah ada dan mempertahankan role lokalnya, sehingga role lama bisa dirapikan bertahap lewat Manajemen User. Akun baru ber-role `USER` ditolak `422 UNKNOWN_BUSINESS_ROLE`.
+- Akun System Administrator darurat lokal SIAGA tidak disentuh provisioning (`ignored`).
+- Balasan `503` (mis. `PROVISIONING_SCHEMA_NOT_READY`) dicoba ulang portal; `401`, `409`, `422` menjadi `FAILED`.
+
 ### Suara Cabang (modul terbuka)
 
 SPARTA Suara Cabang (`moduleId` `suara-cabang`, enum `SUARA_CABANG`, repo `sparta-suara`) adalah form masukan, kritik, dan ide dari cabang ke SM/GM beserta pemantauan tindak lanjutnya. Callback SSO produksi `https://suara.sparta-alfamart.web.id/api/auth/sso/callback`. Untuk uji lokal isi `SPARTA_SUARA_CABANG_CALLBACK_URL` (mis. `http://localhost:3010/api/auth/sso/callback`); env ini opsional, dan saat kosong launch memakai `AppModule.callbackUrl` dari database.
@@ -256,6 +281,7 @@ SPARTA Suara Cabang (`moduleId` `suara-cabang`, enum `SUARA_CABANG`, repo `spart
 - **Terbuka untuk semua user portal yang aktif.** Tidak butuh baris `UserModuleAccess` dan tidak punya katalog `ModuleRole`. Daftar modul terbuka ada di `SPARTA_OPEN_MODULE_IDS` (`apps/shared/src/sparta.ts`); launch dan `access[]` pada `/v1/sso/exchange` otomatis menyertakannya.
 - **Tidak ada provisioning.** Portal tidak mengirim event `access.granted` dan sejenisnya, jadi modul tidak perlu secret HMAC atau endpoint provisioning. Modul membuat akun lokal dari SSO saat user pertama masuk.
 - Peran di dalam modul (mis. SM/GM) ditentukan modul sendiri. SM/GM dikenali lewat kecocokan email akun SPARTA dengan email manajer departemen (mis. `@sat.co.id`); jangan menormalisasi atau mengubah email itu.
+
 
 Contoh verifikasi (Node):
 

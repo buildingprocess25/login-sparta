@@ -40,7 +40,9 @@ Langkah deploy rinci: [deploy-checklist.md](deploy-checklist.md).
 - [x] Energy (commit 64a59e2 di repo Energy, belum deploy): `POST https://<domain-energy>/api/sparta/provisioning`. `access.granted` membuat akun otomatis (role dari `access.role`, cabang hanya untuk role USER); `user.updated` mengubah email, nama, NIK saja; revoke/deactivate set `is_active=false` dan hapus semua sesi. Balasan 401/400/409/422 (role tidak dikenal) = FAILED, 503 = retry, `ignored` untuk user tak dikenal atau event lama. Sisa rencana Energy: `docs/sso-v2-sisa-rencana.md` di repo Energy.
   - [ ] Saat deploy (butuh izin user): isi `AppModule.provisioningUrl` ENERGY, set `SPARTA_PROVISIONING_SECRET_ENERGY` sama dengan `SPARTA_PROVISIONING_SECRET` di Energy, nyalakan worker.
   - [ ] Setelah endpoint Energy aktif di produksi: hapus `changeEmailAndBroadcast` bagian Energy, dan bersihkan `branchCode` (Fase 2 modul).
-- [ ] Maintenance, Building, SIAGA, Engineering: belum dihubungi.
+- [x] SIAGA (repo sparta-siaga branch `dev`, belum deploy): `POST https://siaga.sparta-alfamart.web.id/internal/sparta/provision`. Katalog 8 role lewat migrasi `20261202100000_siaga_module_roles`. `access.granted` membuat atau mengaktifkan akun dengan role dari portal; `user.updated` mengubah identitas dan cabang (dipetakan lewat alias), role tidak; revoke/deactivate menonaktifkan akun dan memutus sesi. Role `USER` lama diterima untuk akun yang sudah ada selama transisi. Rincian di bagian "Role SIAGA" pada `module-sso-contract.md`.
+  - [ ] Saat deploy (butuh izin user): jalankan migrasi katalog SIAGA, isi `AppModule.provisioningUrl` SIAGA (`set-provisioning-url.ts --module=SIAGA` atau `prisma/ops/provisioning-siaga.sql`), set `SPARTA_PROVISIONING_SECRET_SIAGA` sama dengan `SPARTA_PROVISIONING_SECRET` di SIAGA, nyalakan worker.
+- [ ] Maintenance, Building, Engineering: belum dihubungi.
 - Syarat lanjut ke Fase 3: satu karyawan uji coba dibuat di portal lalu otomatis muncul di semua modul yang dipilih.
 
 ### Keputusan yang menunggu user
