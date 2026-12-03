@@ -1,12 +1,12 @@
 /**
  * Isi AppModule.provisioningUrl untuk satu modul (BUILDING, ENERGY, MAINTENANCE,
- * CARBONTRACK atau VENDOR_PARTNERSHIP).
+ * CARBONTRACK, VENDOR_PARTNERSHIP atau SUARA_CABANG).
  *
  * Aman dijalankan ulang: tidak menimpa nilai yang sudah terisi, dan kalau
  * nilainya sudah sama, tidak melakukan apa-apa.
  *
  * Opsi:
- *   --module=BUILDING|ENERGY|MAINTENANCE|CARBONTRACK|VENDOR_PARTNERSHIP  wajib
+ *   --module=BUILDING|ENERGY|MAINTENANCE|CARBONTRACK|VENDOR_PARTNERSHIP|SUARA_CABANG  wajib
  *                                (nama enum Prisma, garis bawah, bukan ID publik
  *                                "vendor-partnership")
  *   --apply                      tulis perubahan (bawaan: dry-run, hanya laporan)
@@ -32,6 +32,7 @@ const PROVISIONING_URLS = {
   CARBONTRACK: "https://grk.sparta-alfamart.web.id/api/sparta/provisioning",
   VENDOR_PARTNERSHIP:
     "https://vp.sparta-alfamart.web.id/api/sparta/provisioning",
+  SUARA_CABANG: "https://suara.sparta-alfamart.web.id/api/sparta/provisioning",
 } as const
 
 type ModuleKey = keyof typeof PROVISIONING_URLS

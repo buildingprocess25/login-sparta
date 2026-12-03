@@ -15,6 +15,7 @@ enum SpartaModuleId {
   SIAGA
   CARBONTRACK
   VENDOR_PARTNERSHIP
+  SUARA_CABANG
 }
 
 enum UserStatus {

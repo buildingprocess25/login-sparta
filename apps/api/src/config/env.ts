@@ -75,6 +75,14 @@ const envSchema = z.object({
       .url("SPARTA_VENDOR_PARTNERSHIP_CALLBACK_URL must be a valid URL")
       .optional()
   ),
+  // Opsional: kosong = launch memakai AppModule.callbackUrl dari database.
+  SPARTA_SUARA_CABANG_CALLBACK_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .url("SPARTA_SUARA_CABANG_CALLBACK_URL must be a valid URL")
+      .optional()
+  ),
   SPARTA_INTERNAL_API_KEY: z
     .string()
     .min(1, "SPARTA_INTERNAL_API_KEY is required")
@@ -96,6 +104,7 @@ const envSchema = z.object({
   SPARTA_PROVISIONING_SECRET_SIAGA: provisioningSecret,
   SPARTA_PROVISIONING_SECRET_CARBONTRACK: provisioningSecret,
   SPARTA_PROVISIONING_SECRET_VENDOR_PARTNERSHIP: provisioningSecret,
+  SPARTA_PROVISIONING_SECRET_SUARA_CABANG: provisioningSecret,
   // Kunci privat RSA (PEM) untuk membuka password tersegel dari browser.
   // Wajib sama di semua instance bila API berjalan lebih dari satu instance;
   // kosong = dibuat otomatis saat start (cukup untuk satu instance).

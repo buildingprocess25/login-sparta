@@ -239,6 +239,14 @@ function createModule(
       callbackUrl: "https://vp.sparta-alfamart.web.id/auth/sso/callback",
       colorHex: "#0e6fc6",
     },
+    "suara-cabang": {
+      name: "SPARTA Suara Cabang",
+      shortName: "Suara Cabang",
+      description:
+        "Kirim masukan, kritik, dan ide dari cabang ke SM/GM, lalu pantau tindak lanjutnya.",
+      callbackUrl: "https://suara.sparta-alfamart.web.id/api/auth/sso/callback",
+      colorHex: "#2b2d42",
+    },
   } satisfies Record<
     SpartaLaunchableModuleId,
     Omit<ModuleRecord, "id" | "isActive" | "sortOrder">
@@ -257,6 +265,8 @@ describe("module id mapping", () => {
   it("maps hyphenated public ids to Prisma enum names and back", () => {
     expect(toPrismaModuleId("vendor-partnership")).toBe("VENDOR_PARTNERSHIP")
     expect(toPublicModuleId("VENDOR_PARTNERSHIP")).toBe("vendor-partnership")
+    expect(toPrismaModuleId("suara-cabang")).toBe("SUARA_CABANG")
+    expect(toPublicModuleId("SUARA_CABANG")).toBe("suara-cabang")
     expect(toPrismaModuleId("carbontrack")).toBe("CARBONTRACK")
     expect(toPrismaModuleId("engineering")).toBe("ENGINEERING")
     expect(toPublicModuleId("ENGINEERING")).toBe("engineering")
@@ -449,6 +459,37 @@ describe("SPARTA module routes", () => {
     expect(redirectUrl.origin).toBe("https://vp.sparta-alfamart.web.id")
     expect(redirectUrl.pathname).toBe("/auth/sso/callback")
     expect(redirectUrl.searchParams.get("token")).toHaveLength(43)
+  })
+
+  it("launches Suara Cabang to the callback from its env, else from the database", async () => {
+    moduleRepository.modules.set("suara-cabang", createModule("suara-cabang", 7))
+    const user = createBranchDefaultUser({ access: ["suara-cabang"] })
+    authRepository.users.set(user.email, user)
+
+    const devAgent = request.agent(
+      createAppWithFakes({
+        ...testEnv,
+        SPARTA_SUARA_CABANG_CALLBACK_URL:
+          "http://localhost:3010/api/auth/sso/callback",
+      })
+    )
+    await login(devAgent)
+    const devResponse = await devAgent
+      .post("/v1/modules/suara-cabang/launch")
+      .expect(200)
+    const devUrl = new URL(devResponse.body.data.redirectUrl)
+    expect(devUrl.origin).toBe("http://localhost:3010")
+    expect(devUrl.pathname).toBe("/api/auth/sso/callback")
+    expect(devResponse.body.data.moduleId).toBe("suara-cabang")
+
+    const prodAgent = request.agent(createAppWithFakes())
+    await login(prodAgent)
+    const prodResponse = await prodAgent
+      .post("/v1/modules/suara-cabang/launch")
+      .expect(200)
+    const prodUrl = new URL(prodResponse.body.data.redirectUrl)
+    expect(prodUrl.origin).toBe("https://suara.sparta-alfamart.web.id")
+    expect(prodUrl.pathname).toBe("/api/auth/sso/callback")
   })
 
   it("rejects launching Vendor Partnership when user lacks its access", async () => {

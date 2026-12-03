@@ -17,6 +17,7 @@ const appOrder: SpartaAppId[] = [
   "siaga",
   "carbontrack",
   "vendor-partnership",
+  "suara-cabang",
   "engineering",
 ]
 

@@ -56,6 +56,7 @@ export const prismaModuleIdByPublicId = {
   siaga: SpartaModuleId.SIAGA,
   carbontrack: SpartaModuleId.CARBONTRACK,
   "vendor-partnership": SpartaModuleId.VENDOR_PARTNERSHIP,
+  "suara-cabang": SpartaModuleId.SUARA_CABANG,
 } satisfies Record<SpartaLaunchableModuleId, SpartaModuleId>
 
 export const publicModuleIdByPrismaId = {
@@ -66,6 +67,7 @@ export const publicModuleIdByPrismaId = {
   SIAGA: "siaga",
   CARBONTRACK: "carbontrack",
   VENDOR_PARTNERSHIP: "vendor-partnership",
+  SUARA_CABANG: "suara-cabang",
 } as const satisfies Record<keyof typeof SpartaModuleId, SharedSpartaModuleId>
 
 const prismaModuleIdBySharedId = {

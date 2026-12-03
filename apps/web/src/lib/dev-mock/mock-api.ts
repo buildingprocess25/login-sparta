@@ -39,6 +39,7 @@ const session: SpartaSessionDto = {
     "siaga",
     "carbontrack",
     "vendor-partnership",
+    "suara-cabang",
   ],
   mustChangePassword: false,
   adminModules: [],
@@ -172,6 +173,14 @@ const modules: SpartaModuleDto[] = [
     colorHex: "#0e6fc6",
     hasAccess: true,
   },
+  {
+    id: "suara-cabang",
+    name: "SPARTA Suara Cabang",
+    shortName: "Suara Cabang",
+    description: "Mode dev tiruan.",
+    colorHex: "#2b2d42",
+    hasAccess: true,
+  },
 ]
 
 let aliasSeq = 1
@@ -226,6 +235,7 @@ const storeBrandRules = new Map<string, string[]>([
       "siaga",
       "carbontrack",
       "vendor-partnership",
+      "suara-cabang",
     ],
   ],
   ["LAWSON", ["maintenance"]],
@@ -617,6 +627,10 @@ const moduleRoles: ModuleRoleDto[] = [
   { moduleId: "vendor-partnership", code: "VENDOR", label: "Admin Vendor" },
   { moduleId: "vendor-partnership", code: "PIC", label: "PIC Lapangan" },
   { moduleId: "vendor-partnership", code: "ADMIN_HO", label: "Admin HO" },
+  { moduleId: "suara-cabang", code: "CABANG", label: "Cabang" },
+  { moduleId: "suara-cabang", code: "SM", label: "Store Manager" },
+  { moduleId: "suara-cabang", code: "GM", label: "General Manager" },
+  { moduleId: "suara-cabang", code: "HO_ADMIN", label: "Admin Head Office" },
 ]
 
 // Data tiruan, bukan karyawan sungguhan.
