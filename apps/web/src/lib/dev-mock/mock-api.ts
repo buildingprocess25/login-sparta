@@ -175,8 +175,8 @@ const modules: SpartaModuleDto[] = [
   },
   {
     id: "suara-cabang",
-    name: "SPARTA Suara Kami",
-    shortName: "Suara Kami",
+    name: "SPARTA Suara Kita",
+    shortName: "Suara Kita",
     description: "Mode dev tiruan.",
     colorHex: "#2b2d42",
     hasAccess: true,

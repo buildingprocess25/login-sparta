@@ -240,8 +240,8 @@ function createModule(
       colorHex: "#0e6fc6",
     },
     "suara-cabang": {
-      name: "SPARTA Suara Kami",
-      shortName: "Suara Kami",
+      name: "SPARTA Suara Kita",
+      shortName: "Suara Kita",
       description:
         "Kirim masukan, kritik, dan ide dari cabang ke SM/GM, lalu pantau tindak lanjutnya.",
       callbackUrl: "https://suara.sparta-alfamart.web.id/api/auth/sso/callback",
@@ -461,7 +461,7 @@ describe("SPARTA module routes", () => {
     expect(redirectUrl.searchParams.get("token")).toHaveLength(43)
   })
 
-  it("launches Suara Kami for any user without explicit access, using env else the database callback", async () => {
+  it("launches Suara Kita for any user without explicit access, using env else the database callback", async () => {
     moduleRepository.modules.set("suara-cabang", createModule("suara-cabang", 7))
     const user = createBranchDefaultUser({ access: ["building"] })
     authRepository.users.set(user.email, user)

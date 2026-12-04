@@ -1,6 +1,6 @@
 # Module SSO Contract
 
-Dokumen ini menjelaskan alur integrasi SSO antara SPARTA Login Portal dan setiap modul (Building, Maintenance, Energy, SIAGA, CarbonTrack, Vendor Partnership, Suara Kami).
+Dokumen ini menjelaskan alur integrasi SSO antara SPARTA Login Portal dan setiap modul (Building, Maintenance, Energy, SIAGA, CarbonTrack, Vendor Partnership, Suara Kita).
 
 ## Alur SSO
 
@@ -65,7 +65,7 @@ Dokumen ini menjelaskan alur integrasi SSO antara SPARTA Login Portal dan setiap
 | `branch` | `string` | Nama cabang utama (field v1, tetap dikirim). |
 | `branchCode` | `string` | Kode cabang utama. Belum bersih sampai Fase 2; jangan dijadikan kunci dulu. |
 | `access` | `string[]` | Modul yang boleh diakses user. |
-| `portalRole` | `"USER" \| "SYSTEM_ADMIN" \| "MASTER_ADMIN"` | Role portal. Field tambahan v2 (modul lama boleh mengabaikan). Dipakai modul untuk mengenali admin umum, mis. Suara Kami. Role di dalam modul tetap dikelola modul. |
+| `portalRole` | `"USER" \| "SYSTEM_ADMIN" \| "MASTER_ADMIN"` | Role portal. Field tambahan v2 (modul lama boleh mengabaikan). Dipakai modul untuk mengenali admin umum, mis. Suara Kita. Role di dalam modul tetap dikelola modul. |
 
 Tipe TypeScript bersama: `SpartaSsoUserPayload` di `apps/shared/src/sparta.ts`.
 
@@ -274,9 +274,9 @@ UI portal memakai role urutan 1 sebagai pilihan bawaan, jadi bawaan SIAGA adalah
 - Akun System Administrator darurat lokal SIAGA tidak disentuh provisioning (`ignored`).
 - Balasan `503` (mis. `PROVISIONING_SCHEMA_NOT_READY`) dicoba ulang portal; `401`, `409`, `422` menjadi `FAILED`.
 
-### Suara Kami (modul terbuka)
+### Suara Kita (modul terbuka)
 
-SPARTA Suara Kami (`moduleId` `suara-cabang`, enum `SUARA_CABANG`, repo `sparta-suara`) adalah form masukan, kritik, dan ide dari cabang ke SM/GM beserta pemantauan tindak lanjutnya. Callback SSO produksi `https://suara.sparta-alfamart.web.id/api/auth/sso/callback`. Untuk uji lokal isi `SPARTA_SUARA_CABANG_CALLBACK_URL` (mis. `http://localhost:3010/api/auth/sso/callback`); env ini opsional, dan saat kosong launch memakai `AppModule.callbackUrl` dari database.
+SPARTA Suara Kita (`moduleId` `suara-cabang`, enum `SUARA_CABANG`, repo `sparta-suara`) adalah form masukan, kritik, dan ide dari cabang ke SM/GM beserta pemantauan tindak lanjutnya. Callback SSO produksi `https://suara.sparta-alfamart.web.id/api/auth/sso/callback`. Untuk uji lokal isi `SPARTA_SUARA_CABANG_CALLBACK_URL` (mis. `http://localhost:3010/api/auth/sso/callback`); env ini opsional, dan saat kosong launch memakai `AppModule.callbackUrl` dari database.
 
 - **Terbuka untuk semua user portal yang aktif.** Tidak butuh baris `UserModuleAccess` dan tidak punya katalog `ModuleRole`. Daftar modul terbuka ada di `SPARTA_OPEN_MODULE_IDS` (`apps/shared/src/sparta.ts`); launch dan `access[]` pada `/v1/sso/exchange` otomatis menyertakannya.
 - **Tidak ada provisioning.** Portal tidak mengirim event `access.granted` dan sejenisnya, jadi modul tidak perlu secret HMAC atau endpoint provisioning. Modul membuat akun lokal dari SSO saat user pertama masuk.

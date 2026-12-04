@@ -64,7 +64,7 @@ const modules = [
     logo: SPARTA_APP_LOGOS["vendor-partnership"],
   },
   {
-    name: "SPARTA Suara Kami",
+    name: "SPARTA Suara Kita",
     description:
       "Membantu cabang menyampaikan masukan, kritik, dan ide kepada SM/GM, sekaligus memantau tindak lanjutnya hingga selesai.",
     logo: SPARTA_APP_LOGOS["suara-cabang"],
