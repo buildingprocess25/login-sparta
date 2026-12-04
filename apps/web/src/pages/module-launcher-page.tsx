@@ -18,6 +18,7 @@ import {
 import {
   getAccessibleApps,
   getModuleLoginUrl,
+  isModuleLaunchable,
   isSpartaSsoEnabled,
   launchSpartaModule,
   SPARTA_APPS,
@@ -38,6 +39,16 @@ const appOrder: SpartaAppId[] = [
   "suara-cabang",
   "engineering",
 ]
+
+const launchableModuleNames = (() => {
+  const names = appOrder
+    .filter((appId) => isModuleLaunchable(appId))
+    .map((appId) => SPARTA_APPS[appId].shortName)
+
+  return names.length > 1
+    ? `${names.slice(0, -1).join(", ")}, atau ${names.at(-1)}`
+    : (names[0] ?? "")
+})()
 
 type ModuleThemeStyle = React.CSSProperties & {
   "--primary": string
@@ -88,7 +99,7 @@ function getFallbackApps(session: SpartaSession | null) {
   return appOrder.map((appId) => ({
     ...SPARTA_APPS[appId],
     hasAccess:
-      appId !== "engineering" &&
+      isModuleLaunchable(appId) &&
       (session ? withOpenModules(session.access).includes(appId) : true),
   }))
 }
@@ -111,7 +122,7 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
     }
 
     const firstAccessible = apps.find(
-      (app) => app.id !== "engineering" && app.hasAccess
+      (app) => isModuleLaunchable(app.id) && app.hasAccess
     )
     return firstAccessible
       ? moduleThemeStyles[firstAccessible.id]["--primary"]
@@ -155,7 +166,7 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
   }, [session, ssoEnabled])
 
   const handleLaunchModule = async (appId: SpartaAppId) => {
-    if (appId === "engineering") {
+    if (!isModuleLaunchable(appId)) {
       return
     }
 
@@ -206,7 +217,7 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
           </h1>
           <p className="max-w-sm text-xs leading-5 text-panel-foreground/70 sm:text-sm sm:leading-6">
             {ssoEnabled
-              ? "Buka modul Building, Maintenance, Energy, SIAGA, Carbontrack, Vendor Partnership, atau Suara Kita sesuai akses yang terhubung dengan akun internal Anda."
+              ? `Buka modul ${launchableModuleNames} sesuai akses yang terhubung dengan akun internal Anda.`
               : "Pilih modul SPARTA untuk menuju halaman login aplikasi terkait."}
           </p>
         </div>
@@ -218,8 +229,8 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
           <div className="flex min-h-full flex-col justify-center lg:py-6">
             <ItemGroup>
               {apps.map((app, index) => {
-                const isEngineering = app.id === "engineering"
-                const hasAccess = isEngineering ? false : app.hasAccess
+                const isComingSoon = !isModuleLaunchable(app.id)
+                const hasAccess = isComingSoon ? false : app.hasAccess
                 const isLaunching = launchingAppId === app.id
                 const itemStyle = {
                   ...moduleThemeStyles[app.id],
@@ -246,13 +257,13 @@ function ModuleLauncherPage({ session, onLogout }: ModuleLauncherPageProps) {
                       <ItemDescription className="line-clamp-1 text-xs sm:text-sm">
                         {isLaunching
                           ? "Menyiapkan akses SSO..."
-                          : isEngineering
+                          : isComingSoon
                             ? "Modul ini sedang dalam pengembangan."
                             : app.description}
                       </ItemDescription>
                     </ItemContent>
                     <ItemActions>
-                      {isEngineering ? (
+                      {isComingSoon ? (
                         <Badge variant="secondary">Segera hadir</Badge>
                       ) : !hasAccess ? (
                         <Badge variant="outline">

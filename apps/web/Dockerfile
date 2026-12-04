@@ -47,6 +47,12 @@ COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
 # Nginx: routing SPA + header keamanan (HSTS, nosniff, dll.)
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 
+# Feature flag runtime: env container (mis. VITE_SPARTA_SUARA_KITA_ENABLED di
+# Dokploy) ditulis ke env-config.js setiap container start.
+COPY apps/web/docker/40-sparta-env-config.sh /docker-entrypoint.d/40-sparta-env-config.sh
+RUN sed -i 's/\r$//' /docker-entrypoint.d/40-sparta-env-config.sh \
+  && chmod +x /docker-entrypoint.d/40-sparta-env-config.sh
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]

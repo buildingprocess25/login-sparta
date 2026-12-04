@@ -9,6 +9,7 @@ import type {
 
 import { ApiClientError, apiFetch } from "@/lib/api-client"
 import { postWithSealedSecrets } from "@/lib/credential-seal"
+import { getRuntimeEnv } from "@/lib/runtime-config"
 
 export { apiFetch }
 
@@ -206,6 +207,28 @@ function mergeModule(module: SpartaModuleDto): SpartaApp {
 
 export function isSpartaSsoEnabled() {
   return import.meta.env.VITE_SPARTA_SSO_ENABLED !== "false"
+}
+
+// Feature flag modul. Modul yang belum dibuka tampil di launcher sebagai
+// "Segera hadir" dan tidak bisa diklik. Suara Kita dibuka lagi dengan
+// VITE_SPARTA_SUARA_KITA_ENABLED=true di env container (Dokploy) lalu
+// redeploy, atau di .env saat `pnpm dev`.
+const comingSoonModules = new Set<SpartaAppId>([
+  "engineering",
+  ...(getRuntimeEnv(
+    "VITE_SPARTA_SUARA_KITA_ENABLED",
+    import.meta.env.VITE_SPARTA_SUARA_KITA_ENABLED
+  ) === "true"
+    ? []
+    : (["suara-cabang"] as const)),
+])
+
+// Type guard: Engineering selalu coming soon, jadi modul yang lolos pasti
+// bisa diluncurkan lewat SSO.
+export function isModuleLaunchable(
+  moduleId: SpartaAppId
+): moduleId is SpartaLaunchableModuleId {
+  return !comingSoonModules.has(moduleId)
 }
 
 // Dibaca satu per satu (bukan import.meta.env[nama]) agar Vite hanya
