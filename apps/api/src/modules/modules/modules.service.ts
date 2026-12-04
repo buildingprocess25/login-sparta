@@ -100,7 +100,7 @@ export class ModulesService {
     else if (moduleId === "vendor-partnership")
       targetCallbackUrl =
         this.env.SPARTA_VENDOR_PARTNERSHIP_CALLBACK_URL ?? module.callbackUrl
-    // Env Suara Cabang opsional: kosong = pakai callbackUrl dari DB.
+    // Env Suara Kami opsional: kosong = pakai callbackUrl dari DB.
     else if (moduleId === "suara-cabang")
       targetCallbackUrl =
         this.env.SPARTA_SUARA_CABANG_CALLBACK_URL ?? module.callbackUrl

@@ -77,8 +77,8 @@ const moduleSeeds = [
   },
   {
     id: SpartaModuleId.SUARA_CABANG,
-    name: "SPARTA Suara Cabang",
-    shortName: "Suara Cabang",
+    name: "SPARTA Suara Kami",
+    shortName: "Suara Kami",
     description:
       "Kirim masukan, kritik, dan ide dari cabang ke SM/GM, lalu pantau tindak lanjutnya.",
     // Env callback opsional; kosong = URL produksi (sama dengan migrasi

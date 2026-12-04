@@ -170,8 +170,8 @@ export const SPARTA_APPS: Record<SpartaAppId, SpartaApp> = {
   },
   "suara-cabang": {
     id: "suara-cabang",
-    name: "SPARTA Suara Cabang",
-    shortName: "Suara Cabang",
+    name: "SPARTA Suara Kami",
+    shortName: "Suara Kami",
     description:
       "Kirim masukan, kritik, dan ide dari cabang ke SM/GM, lalu pantau tindak lanjutnya.",
     colorHex: "#2b2d42",

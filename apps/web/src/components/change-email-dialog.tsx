@@ -32,7 +32,7 @@ const MODULE_NAMES: Record<string, string> = {
   siaga: "SPARTA SIAGA",
   carbontrack: "SPARTA Carbontrack",
   "vendor-partnership": "SPARTA Vendor Partnership",
-  "suara-cabang": "SPARTA Suara Cabang",
+  "suara-cabang": "SPARTA Suara Kami",
   engineering: "SPARTA Engineering",
 }
 
